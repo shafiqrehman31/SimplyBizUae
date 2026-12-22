@@ -95,7 +95,7 @@ input[type="range"].sbz-slider::-moz-range-thumb {
 .sbz-marquee-track {
   display: flex;
   width: max-content;
-  animation: sbz-marquee 38s linear infinite;
+  animation: sbz-marquee 48s linear infinite;
   will-change: transform;
 }
 
