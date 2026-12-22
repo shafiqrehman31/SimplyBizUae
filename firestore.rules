@@ -1,0 +1,440 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdminEmail() {
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && (
+          request.auth.token.email.lower() == 'falcondev60@gmail.com'
+          || request.auth.token.email.lower() == 'info@simply-biz.com'
+          || request.auth.token.email.lower() == 'anasicm@gmail.com'
+          || request.auth.token.email.lower() == 'shafiq.rehman31@gmail.com'
+        );
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        isBootstrappedAdminEmail()
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidOrderStatusValue(val) {
+      return val is string && val in [
+        'Quote Locked',
+        'Submit Passport',
+        'Name Approval',
+        'E-License in 48h',
+        'ID & Corporate Bank',
+        'Active Company'
+      ];
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['trackingCode', 'fullName', 'email', 'jurisdiction', 'estimatedTotalAed', 'status'])
+        && data.keys().hasOnly([
+          'trackingCode', 'fullName', 'email', 'countryCode', 'whatsappNumber',
+          'jurisdiction', 'authority', 'businessActivity', 'packageName', 'visaCount',
+          'estimatedTotalAed', 'status', 'notes', 'source', 'sourceType',
+          'pipedriveSyncStatus', 'pipedriveDealId', 'pipedrivePersonId', 'pipedriveError',
+          'gclid', 'gbraid', 'wbraid', 'gad_source', 'utm_source', 'utm_medium',
+          'utm_campaign', 'utm_term', 'landingUrl', 'referrer', 'leadChannel',
+          'createdAt', 'updatedAt', 'breakdown'
+        ])
+        && data.trackingCode is string && data.trackingCode.size() >= 6 && data.trackingCode.size() <= 24
+        && data.trackingCode.matches('^[A-Z]{2,4}-[A-Z0-9]{6}$')
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.jurisdiction in ['Free Zone', 'Mainland']
+        && data.estimatedTotalAed is number && data.estimatedTotalAed >= 0 && data.estimatedTotalAed <= 5000000
+        && isValidOrderStatusValue(data.status)
+        && isOptionalString(data, 'countryCode', 12)
+        && isOptionalString(data, 'whatsappNumber', 32)
+        && isOptionalString(data, 'authority', 80)
+        && isOptionalString(data, 'businessActivity', 120)
+        && isOptionalString(data, 'packageName', 120)
+        && isOptionalNumber(data, 'visaCount', 0, 50)
+        && isOptionalString(data, 'notes', 1200)
+        && isOptionalString(data, 'source', 64)
+        && isOptionalString(data, 'leadChannel', 64)
+        && (!( 'sourceType' in data ) || data.sourceType in ['google_ads', 'organic', 'referral'])
+        && (!( 'pipedriveSyncStatus' in data ) || data.pipedriveSyncStatus in ['pending', 'synced', 'failed', 'skipped'])
+        && isOptionalString(data, 'pipedriveDealId', 64)
+        && isOptionalString(data, 'pipedrivePersonId', 64)
+        && isOptionalString(data, 'pipedriveError', 400)
+        && isOptionalString(data, 'gclid', 180)
+        && isOptionalString(data, 'gbraid', 180)
+        && isOptionalString(data, 'wbraid', 180)
+        && isOptionalString(data, 'gad_source', 64)
+        && isOptionalString(data, 'utm_source', 120)
+        && isOptionalString(data, 'utm_medium', 120)
+        && isOptionalString(data, 'utm_campaign', 180)
+        && isOptionalString(data, 'utm_term', 180)
+        && isOptionalString(data, 'landingUrl', 400)
+        && isOptionalString(data, 'referrer', 400)
+        && (!( 'breakdown' in data ) || data.breakdown is map);
+    }
+
+    function isValidOrderStatus(data) {
+      return data.keys().hasAll(['trackingCode', 'jurisdiction', 'status', 'stageIndex'])
+        && data.keys().hasOnly([
+          'trackingCode', 'jurisdiction', 'authority', 'packageName',
+          'visaCount', 'status', 'stageIndex', 'updatedAt', 'createdAt'
+        ])
+        && data.trackingCode is string && data.trackingCode.size() >= 6 && data.trackingCode.size() <= 24
+        && data.trackingCode.matches('^[A-Z]{2,4}-[A-Z0-9]{6}$')
+        && data.jurisdiction in ['Free Zone', 'Mainland']
+        && isValidOrderStatusValue(data.status)
+        && data.stageIndex is number && data.stageIndex >= 0 && data.stageIndex <= 5
+        && isOptionalString(data, 'authority', 80)
+        && isOptionalString(data, 'packageName', 120)
+        && isOptionalNumber(data, 'visaCount', 0, 50);
+    }
+
+    function isValidInventory(data) {
+      return data.keys().hasAll(['name', 'category', 'available', 'lowThreshold', 'enabled'])
+        && data.keys().hasOnly([
+          'name', 'category', 'jurisdiction', 'available', 'total',
+          'lowThreshold', 'alertChannel', 'enabled', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.category in ['license', 'visa', 'banking', 'medical']
+        && data.available is number && data.available >= 0 && data.available <= 100000
+        && data.lowThreshold is number && data.lowThreshold >= 0 && data.lowThreshold <= 10000
+        && data.enabled is bool
+        && isOptionalString(data, 'jurisdiction', 80)
+        && isOptionalNumber(data, 'total', 0, 100000)
+        && isOptionalString(data, 'alertChannel', 160);
+    }
+
+    function isValidAlert(data) {
+      return data.keys().hasAll(['inventoryId', 'itemName', 'remaining', 'threshold', 'acknowledged'])
+        && data.keys().hasOnly(['inventoryId', 'itemName', 'remaining', 'threshold', 'channel', 'acknowledged', 'createdAt'])
+        && data.inventoryId is string && data.inventoryId.size() >= 1 && data.inventoryId.size() <= 128
+        && data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 120
+        && data.remaining is number && data.remaining >= 0 && data.remaining <= 100000
+        && data.threshold is number && data.threshold >= 0 && data.threshold <= 10000
+        && data.acknowledged is bool
+        && isOptionalString(data, 'channel', 160);
+    }
+
+    function isValidContactInquiry(data) {
+      return data.keys().hasAll(['leadRef', 'fullName', 'email', 'status', 'source'])
+        && data.keys().hasOnly([
+          'leadRef', 'fullName', 'email', 'countryCode', 'phone',
+          'jurisdiction', 'serviceInterest', 'message', 'status',
+          'source', 'sourceType', 'estimatedTotalAed', 'gclid',
+          'utm_source', 'utm_medium', 'utm_campaign', 'utm_term',
+          'landingUrl', 'referrer', 'createdAt', 'updatedAt'
+        ])
+        && data.leadRef is string && data.leadRef.size() >= 4 && data.leadRef.size() <= 32
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.status in ['New', 'Proposal Sent', 'Contacted', 'Closed']
+        && data.source is string && data.source.size() >= 2 && data.source.size() <= 64
+        && isOptionalString(data, 'countryCode', 12)
+        && isOptionalString(data, 'phone', 32)
+        && isOptionalString(data, 'jurisdiction', 80)
+        && isOptionalString(data, 'serviceInterest', 160)
+        && isOptionalString(data, 'message', 2000)
+        && isOptionalNumber(data, 'estimatedTotalAed', 0, 5000000)
+        && (!( 'sourceType' in data ) || data.sourceType in ['google_ads', 'organic', 'referral'])
+        && isOptionalString(data, 'gclid', 180)
+        && isOptionalString(data, 'utm_source', 120)
+        && isOptionalString(data, 'utm_medium', 120)
+        && isOptionalString(data, 'utm_campaign', 180)
+        && isOptionalString(data, 'utm_term', 180)
+        && isOptionalString(data, 'landingUrl', 400)
+        && isOptionalString(data, 'referrer', 400);
+    }
+
+    function isValidLeadEvent(data) {
+      return data.keys().hasAll(['eventType', 'formName', 'sourceType'])
+        && data.keys().hasOnly([
+          'eventType', 'formName', 'trackingCode', 'dealValueAed', 'sourceType',
+          'leadChannel', 'gclid', 'gbraid', 'wbraid', 'gad_source',
+          'utm_source', 'utm_medium', 'utm_campaign', 'utm_term',
+          'landingUrl', 'referrer', 'createdAt'
+        ])
+        && data.eventType is string && data.eventType.size() >= 2 && data.eventType.size() <= 64
+        && data.formName is string && data.formName.size() >= 2 && data.formName.size() <= 64
+        && data.sourceType in ['google_ads', 'organic', 'referral']
+        && isOptionalString(data, 'trackingCode', 32)
+        && isOptionalNumber(data, 'dealValueAed', 0, 5000000)
+        && isOptionalString(data, 'leadChannel', 64)
+        && isOptionalString(data, 'gclid', 180)
+        && isOptionalString(data, 'gbraid', 180)
+        && isOptionalString(data, 'wbraid', 180)
+        && isOptionalString(data, 'gad_source', 64)
+        && isOptionalString(data, 'utm_source', 120)
+        && isOptionalString(data, 'utm_medium', 120)
+        && isOptionalString(data, 'utm_campaign', 180)
+        && isOptionalString(data, 'utm_term', 180)
+        && isOptionalString(data, 'landingUrl', 400)
+        && isOptionalString(data, 'referrer', 400);
+    }
+
+    function isValidNavItem(data) {
+      return data.keys().hasAll(['label', 'slug', 'order', 'visible'])
+        && data.keys().hasOnly([
+          'label', 'slug', 'order', 'visible', 'isCustomPage',
+          'pageTitle', 'pageSubtitle', 'pageBody', 'ctaLabel', 'ctaHref', 'updatedAt'
+        ])
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 40
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 80
+        && data.slug.matches('^[a-z0-9\\-/]+$')
+        && data.order is number && data.order >= 0 && data.order <= 999
+        && data.visible is bool
+        && (!( 'isCustomPage' in data ) || data.isCustomPage is bool)
+        && isOptionalString(data, 'pageTitle', 160)
+        && isOptionalString(data, 'pageSubtitle', 320)
+        && isOptionalString(data, 'pageBody', 12000)
+        && isOptionalString(data, 'ctaLabel', 60)
+        && isOptionalString(data, 'ctaHref', 180);
+    }
+
+    function isValidBlogPost(data) {
+      return data.keys().hasAll(['title', 'slug', 'status', 'category'])
+        && data.keys().hasOnly([
+          'title', 'slug', 'category', 'excerpt', 'content', 'author',
+          'readTime', 'status', 'publishedAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 180
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 120
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 60
+        && data.status in ['draft', 'published']
+        && isOptionalString(data, 'excerpt', 360)
+        && isOptionalString(data, 'content', 20000)
+        && isOptionalString(data, 'author', 80)
+        && isOptionalString(data, 'readTime', 32)
+        && isOptionalString(data, 'publishedAt', 64);
+    }
+
+    function isValidReportExport(data) {
+      return data.keys().hasAll(['type', 'cadence', 'recordCount'])
+        && data.keys().hasOnly(['type', 'cadence', 'recordCount', 'summary', 'createdBy', 'createdAt'])
+        && data.type in ['orders_csv', 'analytics_summary', 'inventory_audit', 'pipedrive_sync_log']
+        && data.cadence in ['manual', 'daily', 'weekly']
+        && data.recordCount is number && data.recordCount >= 0 && data.recordCount <= 100000
+        && isOptionalString(data, 'summary', 500)
+        && isOptionalString(data, 'createdBy', 160);
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'role'])
+        && data.keys().hasOnly(['email', 'role', 'displayName', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.role in ['super_admin', 'admin', 'editor']
+        && isOptionalString(data, 'displayName', 120);
+    }
+
+    function isValidCmsDoc(data) {
+      return data is map
+        && data.keys().size() <= 45
+        && isOptionalString(data, 'siteName', 120)
+        && isOptionalString(data, 'heroHeadline', 160)
+        && isOptionalString(data, 'heroSubheadline', 400)
+        && isOptionalString(data, 'promoNotice', 200)
+        && isOptionalString(data, 'phoneDisplay', 40)
+        && isOptionalString(data, 'whatsappNumber', 32)
+        && isOptionalString(data, 'businessEmail', 160)
+        && isOptionalString(data, 'officeAddress', 280)
+        && isOptionalString(data, 'officeHours', 120)
+        && isOptionalString(data, 'footerNotice', 500)
+        && isOptionalNumber(data, 'zeroVisaPriceAed', 0, 500000)
+        && isOptionalNumber(data, 'oneVisaPriceAed', 0, 500000)
+        && isOptionalNumber(data, 'mainlandPriceAed', 0, 500000)
+        && isOptionalNumber(data, 'googleRating', 0, 5)
+        && isOptionalNumber(data, 'googleReviewCount', 0, 1000000)
+        && isOptionalString(data, 'googleProfileUrl', 300)
+        && isOptionalString(data, 'yearsInBusiness', 40)
+        && isOptionalString(data, 'tradeLicense', 80)
+        && isOptionalString(data, 'companyStory', 1200)
+        && isOptionalString(data, 'headerLogoUrl', 250000)
+        && isOptionalString(data, 'footerLogoUrl', 250000)
+        && isOptionalString(data, 'faviconUrl', 150000)
+        && (!( 'reviews' in data ) || (data.reviews is list && data.reviews.size() <= 20))
+        && (!( 'teamMembers' in data ) || (data.teamMembers is list && data.teamMembers.size() <= 20));
+    }
+
+    // --- Collection Rules ---
+
+    // Connection test doc (public read-only sentinel, zero PII)
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // /admins/{userId}: Verified admins only
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == userId));
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isAdmin() && isValidAdminRecord(incoming());
+      allow update: if isValidId(userId) && isAdmin() && isValidAdminRecord(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role', 'displayName']);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // /orders/{orderId}: Private PII (public create, admin read/update/delete)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().status == 'Quote Locked';
+      allow update: if isValidId(orderId)
+        && isAdmin()
+        && isValidOrder(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'notes', 'pipedriveSyncStatus', 'pipedriveDealId',
+          'pipedrivePersonId', 'pipedriveError', 'updatedAt'
+        ]);
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // /orderStatus/{trackingCode}: Public non-PII single-doc get by exact tracking code (NO public list)
+    match /orderStatus/{trackingCode} {
+      allow get: if isValidId(trackingCode) && trackingCode.matches('^[A-Z]{2,4}-[A-Z0-9]{6}$');
+      allow list: if isAdmin();
+      allow create: if isValidId(trackingCode)
+        && isValidOrderStatus(incoming())
+        && incoming().trackingCode == trackingCode
+        && incoming().status == 'Quote Locked'
+        && incoming().stageIndex == 0;
+      allow update: if isValidId(trackingCode)
+        && isAdmin()
+        && isValidOrderStatus(incoming())
+        && incoming().trackingCode == existing().trackingCode
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'stageIndex', 'updatedAt']);
+      allow delete: if isValidId(trackingCode) && isAdmin();
+    }
+
+    // /inventory/{itemId}: Public read; admin full write; safe -1 stock decrement on quote submit
+    match /inventory/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isValidId(itemId) && isAdmin() && isValidInventory(incoming());
+      allow update: if isValidId(itemId) && isValidInventory(incoming()) && (
+        (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'jurisdiction', 'available', 'total',
+          'lowThreshold', 'alertChannel', 'enabled', 'updatedAt'
+        ]))
+        || (
+          existing().enabled == true
+          && existing().available > 0
+          && incoming().available == existing().available - 1
+          && incoming().diff(existing()).affectedKeys().hasOnly(['available', 'updatedAt'])
+        )
+      );
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // /alerts/{alertId}: Public create when low-stock crossed; admin read/update/delete
+    match /alerts/{alertId} {
+      allow get: if isValidId(alertId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(alertId) && isValidAlert(incoming()) && incoming().acknowledged == false;
+      allow update: if isValidId(alertId) && isAdmin() && isValidAlert(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['acknowledged']);
+      allow delete: if isValidId(alertId) && isAdmin();
+    }
+
+    // /cmsLanding/{docId}: Public read; admin write
+    match /cmsLanding/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create: if isValidId(docId) && isAdmin() && isValidCmsDoc(incoming());
+      allow update: if isValidId(docId) && isAdmin() && isValidCmsDoc(incoming());
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // /navMenuItems/{itemId}: Public read; admin write
+    match /navMenuItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isValidId(itemId) && isAdmin() && isValidNavItem(incoming());
+      allow update: if isValidId(itemId) && isAdmin() && isValidNavItem(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'label', 'slug', 'order', 'visible', 'isCustomPage',
+          'pageTitle', 'pageSubtitle', 'pageBody', 'ctaLabel', 'ctaHref', 'updatedAt'
+        ]);
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // /blogPosts/{postId}: Public read ONLY for published; admin full CRUD
+    match /blogPosts/{postId} {
+      allow get: if isValidId(postId) && (isAdmin() || existing().status == 'published');
+      allow list: if isAdmin() || resource.data.status == 'published';
+      allow create: if isValidId(postId) && isAdmin() && isValidBlogPost(incoming());
+      allow update: if isValidId(postId) && isAdmin() && isValidBlogPost(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'category', 'excerpt', 'content', 'author',
+          'readTime', 'status', 'publishedAt', 'updatedAt'
+        ]);
+      allow delete: if isValidId(postId) && isAdmin();
+    }
+
+    // /reportExports/{exportId}: Admin-only
+    match /reportExports/{exportId} {
+      allow get: if isValidId(exportId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(exportId) && isAdmin() && isValidReportExport(incoming());
+      allow update: if false;
+      allow delete: if isValidId(exportId) && isAdmin();
+    }
+
+    // /contactInquiries/{inquiryId}: Public create; admin read/update/delete
+    match /contactInquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId) && isValidContactInquiry(incoming()) && incoming().status == 'New';
+      allow update: if isValidId(inquiryId) && isAdmin() && isValidContactInquiry(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    // /leadEvents/{eventId}: Public create; admin read/delete
+    match /leadEvents/{eventId} {
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(eventId) && isValidLeadEvent(incoming());
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+  }
+}

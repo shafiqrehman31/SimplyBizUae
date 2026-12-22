@@ -1,0 +1,291 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "Admin Record",
+      "description": "RBAC admin entry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["super_admin", "admin", "editor"] },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role"]
+    },
+    "Order": {
+      "title": "Customer Order / Setup Quote",
+      "description": "Full PII order record submitted via the Instant Cost Calculator or Contact form.",
+      "type": "object",
+      "properties": {
+        "trackingCode": { "type": "string", "maxLength": 24, "pattern": "^[A-Z]{2,4}-[A-Z0-9]{6}$" },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "countryCode": { "type": "string", "maxLength": 10 },
+        "whatsappNumber": { "type": "string", "maxLength": 32 },
+        "jurisdiction": { "type": "string", "enum": ["Free Zone", "Mainland"] },
+        "authority": { "type": "string", "maxLength": 80 },
+        "businessActivity": { "type": "string", "maxLength": 120 },
+        "packageName": { "type": "string", "maxLength": 120 },
+        "visaCount": { "type": "number" },
+        "estimatedTotalAed": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Quote Locked",
+            "Submit Passport",
+            "Name Approval",
+            "E-License in 48h",
+            "ID & Corporate Bank",
+            "Active Company"
+          ]
+        },
+        "notes": { "type": "string", "maxLength": 1200 },
+        "source": { "type": "string", "maxLength": 64 },
+        "sourceType": { "type": "string", "enum": ["google_ads", "organic", "referral"] },
+        "pipedriveSyncStatus": { "type": "string", "enum": ["pending", "synced", "failed", "skipped"] },
+        "pipedriveDealId": { "type": "string", "maxLength": 64 },
+        "pipedrivePersonId": { "type": "string", "maxLength": 64 },
+        "pipedriveError": { "type": "string", "maxLength": 400 },
+        "gclid": { "type": "string", "maxLength": 180 },
+        "utm_source": { "type": "string", "maxLength": 120 },
+        "utm_medium": { "type": "string", "maxLength": 120 },
+        "utm_campaign": { "type": "string", "maxLength": 180 },
+        "utm_term": { "type": "string", "maxLength": 180 },
+        "landingUrl": { "type": "string", "maxLength": 400 },
+        "referrer": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["trackingCode", "fullName", "email", "jurisdiction", "estimatedTotalAed", "status"]
+    },
+    "OrderStatus": {
+      "title": "Public Non-PII Order Status",
+      "description": "Publicly queryable by exact trackingCode document ID (no list access, zero PII).",
+      "type": "object",
+      "properties": {
+        "trackingCode": { "type": "string", "maxLength": 24, "pattern": "^[A-Z]{2,4}-[A-Z0-9]{6}$" },
+        "jurisdiction": { "type": "string", "enum": ["Free Zone", "Mainland"] },
+        "authority": { "type": "string", "maxLength": 80 },
+        "packageName": { "type": "string", "maxLength": 120 },
+        "visaCount": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Quote Locked",
+            "Submit Passport",
+            "Name Approval",
+            "E-License in 48h",
+            "ID & Corporate Bank",
+            "Active Company"
+          ]
+        },
+        "stageIndex": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["trackingCode", "jurisdiction", "status", "stageIndex"]
+    },
+    "InventoryItem": {
+      "title": "Inventory Quota Pool",
+      "description": "Available license quotas, visa allocations, banking slots, and medical vouchers.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "enum": ["license", "visa", "banking", "medical"] },
+        "jurisdiction": { "type": "string", "maxLength": 80 },
+        "available": { "type": "number" },
+        "total": { "type": "number" },
+        "lowThreshold": { "type": "number" },
+        "alertChannel": { "type": "string", "maxLength": 160 },
+        "enabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "available", "lowThreshold", "enabled"]
+    },
+    "Alert": {
+      "title": "Low Inventory Operational Alert",
+      "description": "Triggered when an inventory quota drops at or below its lowThreshold.",
+      "type": "object",
+      "properties": {
+        "inventoryId": { "type": "string", "maxLength": 128 },
+        "itemName": { "type": "string", "maxLength": 120 },
+        "remaining": { "type": "number" },
+        "threshold": { "type": "number" },
+        "channel": { "type": "string", "maxLength": 160 },
+        "acknowledged": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inventoryId", "itemName", "remaining", "threshold", "acknowledged"]
+    },
+    "CmsLanding": {
+      "title": "CMS Landing Configuration",
+      "description": "Editable branding, hero copy, pricing overrides, reviews, team credentials, and social links.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "maxLength": 120 },
+        "heroHeadline": { "type": "string", "maxLength": 160 },
+        "heroSubheadline": { "type": "string", "maxLength": 400 },
+        "promoNotice": { "type": "string", "maxLength": 200 },
+        "phoneDisplay": { "type": "string", "maxLength": 40 },
+        "whatsappNumber": { "type": "string", "maxLength": 32 },
+        "businessEmail": { "type": "string", "maxLength": 160 },
+        "officeAddress": { "type": "string", "maxLength": 280 },
+        "officeHours": { "type": "string", "maxLength": 120 },
+        "footerNotice": { "type": "string", "maxLength": 500 },
+        "zeroVisaPriceAed": { "type": "number" },
+        "oneVisaPriceAed": { "type": "number" },
+        "mainlandPriceAed": { "type": "number" },
+        "showGoogleReviews": { "type": "boolean" },
+        "googleRating": { "type": "number" },
+        "googleReviewCount": { "type": "number" },
+        "googleProfileUrl": { "type": "string", "maxLength": 300 },
+        "showCompanyCredentials": { "type": "boolean" },
+        "yearsInBusiness": { "type": "string", "maxLength": 40 },
+        "tradeLicense": { "type": "string", "maxLength": 80 },
+        "companyStory": { "type": "string", "maxLength": 1200 },
+        "headerLogoUrl": { "type": "string", "maxLength": 250000 },
+        "footerLogoUrl": { "type": "string", "maxLength": 250000 },
+        "faviconUrl": { "type": "string", "maxLength": 150000 }
+      },
+      "required": ["siteName", "heroHeadline"]
+    },
+    "NavMenuItem": {
+      "title": "Navigation Menu Item / Custom CMS Page",
+      "description": "Ordered dynamic header/footer navigation links and optional custom CMS pages.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "maxLength": 40 },
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9\\-/]+$" },
+        "order": { "type": "number" },
+        "visible": { "type": "boolean" },
+        "isCustomPage": { "type": "boolean" },
+        "pageTitle": { "type": "string", "maxLength": 160 },
+        "pageSubtitle": { "type": "string", "maxLength": 320 },
+        "pageBody": { "type": "string", "maxLength": 12000 },
+        "ctaLabel": { "type": "string", "maxLength": 60 },
+        "ctaHref": { "type": "string", "maxLength": 180 }
+      },
+      "required": ["label", "slug", "order", "visible"]
+    },
+    "BlogPost": {
+      "title": "Founder Guide / Blog Post",
+      "description": "Published or draft regulatory articles managed in the Admin CMS.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 180 },
+        "slug": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 60 },
+        "excerpt": { "type": "string", "maxLength": 360 },
+        "content": { "type": "string", "maxLength": 20000 },
+        "author": { "type": "string", "maxLength": 80 },
+        "readTime": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "publishedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["title", "slug", "status", "category"]
+    },
+    "ReportExport": {
+      "title": "Management Report Export",
+      "description": "Generated CSV/summary export logs in the Admin Console.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["orders_csv", "analytics_summary", "inventory_audit", "pipedrive_sync_log"] },
+        "cadence": { "type": "string", "enum": ["manual", "daily", "weekly"] },
+        "recordCount": { "type": "number" },
+        "summary": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "cadence", "recordCount"]
+    },
+    "ContactInquiry": {
+      "title": "Contact Inquiry",
+      "description": "Inbound contact proposal, consultation callback, or Zoya AI callback lead.",
+      "type": "object",
+      "properties": {
+        "leadRef": { "type": "string", "maxLength": 32 },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "countryCode": { "type": "string", "maxLength": 10 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "jurisdiction": { "type": "string", "maxLength": 80 },
+        "serviceInterest": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["New", "Proposal Sent", "Contacted", "Closed"] },
+        "source": { "type": "string", "maxLength": 64 },
+        "estimatedTotalAed": { "type": "number" },
+        "gclid": { "type": "string", "maxLength": 180 },
+        "utm_source": { "type": "string", "maxLength": 120 },
+        "utm_medium": { "type": "string", "maxLength": 120 },
+        "utm_campaign": { "type": "string", "maxLength": 180 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["leadRef", "fullName", "email", "status", "source"]
+    },
+    "LeadEvent": {
+      "title": "Lead Attribution Event",
+      "description": "Key conversion event with Google Ads / UTM attribution fields.",
+      "type": "object",
+      "properties": {
+        "eventType": { "type": "string", "maxLength": 64 },
+        "formName": { "type": "string", "maxLength": 64 },
+        "trackingCode": { "type": "string", "maxLength": 32 },
+        "dealValueAed": { "type": "number" },
+        "sourceType": { "type": "string", "enum": ["google_ads", "organic", "referral"] },
+        "gclid": { "type": "string", "maxLength": 180 },
+        "utm_source": { "type": "string", "maxLength": 120 },
+        "utm_medium": { "type": "string", "maxLength": 120 },
+        "utm_campaign": { "type": "string", "maxLength": 180 },
+        "landingUrl": { "type": "string", "maxLength": 400 },
+        "referrer": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventType", "formName", "sourceType"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin RBAC records verified by Google Sign-In UID and email_verified."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Private PII customer quotes and orders (public create, admin read/update/delete)."
+    },
+    "/orderStatus/{trackingCode}": {
+      "schema": { "$ref": "#/entities/OrderStatus" },
+      "description": "Public non-PII formation tracker documents (get by exact trackingCode only, no list)."
+    },
+    "/inventory/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Publicly readable quota pools; admins manage full CRUD; safe -1 decrement on quote submit."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/Alert" },
+      "description": "Low-inventory operational alerts created when stock drops below threshold."
+    },
+    "/cmsLanding/{docId}": {
+      "schema": { "$ref": "#/entities/CmsLanding" },
+      "description": "Publicly readable landing configuration, pricing, reviews, and team credentials."
+    },
+    "/navMenuItems/{itemId}": {
+      "schema": { "$ref": "#/entities/NavMenuItem" },
+      "description": "Dynamic ordered navigation menu items and custom CMS pages."
+    },
+    "/blogPosts/{postId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Founder guides and regulatory blog posts (public read only when status == published)."
+    },
+    "/reportExports/{exportId}": {
+      "schema": { "$ref": "#/entities/ReportExport" },
+      "description": "Admin-only generated management reporting and CSV export records."
+    },
+    "/contactInquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/ContactInquiry" },
+      "description": "Inbound contact proposal and callback inquiries (public create, admin read/update/delete)."
+    },
+    "/leadEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/LeadEvent" },
+      "description": "Lead attribution and key conversion event logs (public create, admin read/delete)."
+    }
+  }
+}

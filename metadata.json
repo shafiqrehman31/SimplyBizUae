@@ -1,0 +1,6 @@
+{
+  "name": "Simply Biz UAE — Business Setup & Corporate Services",
+  "description": "Dubai & UAE company formation in 48 hours. Transparent Free Zone and Mainland pricing, instant setup cost calculator, live formation progress tracker, corporate banking advisory, and AI setup advisor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
