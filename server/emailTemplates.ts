@@ -1,8 +1,12 @@
 /**
- * Branded HTML email templates and RFC 5322 .eml generator for Simply Biz UAE.
+ * Branded HTML email templates and RFC 5322 .eml generator for Simply Biz (simply-biz.com).
+ * Brand palette: Navy #00106b + Orange #f85508.
  * Uses strict HTML escaping for all dynamic user fields and natural aspect-ratio
- * logo sizing (width="72" height="70") so Outlook/Gmail never distort the header mark.
+ * logo sizing (width="136" height="78", matching 360x207 PNG).
  */
+
+import fs from 'fs';
+import path from 'path';
 
 export interface LeadEmailData {
   fullName: string;
@@ -23,6 +27,26 @@ export interface LeadEmailData {
   utm_campaign?: string;
 }
 
+export interface EmailRenderOptions {
+  logoSrc?: string;
+}
+
+export const SIMPLY_BIZ_EMAIL_BRAND = {
+  name: 'Simply Biz',
+  domain: 'simply-biz.com',
+  websiteUrl: 'https://www.simply-biz.com',
+  websiteDisplay: 'www.simply-biz.com',
+  email: 'info@simply-biz.com',
+  phoneDisplay: '+971 52 732 9994',
+  whatsappDigits: '971527329994',
+  address: 'Regal Tower, 14th Floor, 1501, Al Mustaqbal Street, Business Bay, Dubai',
+  navy: '#00106b',
+  orange: '#f85508',
+  logoPngFile: 'simply-biz-com-logo-dark.png',
+  businessCardPdfRelPath: path.join('assets', 'aistudio', 'Simply_Biz_Business_Card_9f10f41a.pdf'),
+  businessCardAttachmentName: 'Simply-Biz-Business-Card.pdf',
+} as const;
+
 export function escapeHtml(str: unknown): string {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -37,95 +61,164 @@ function formatAed(val?: number): string {
   return `AED ${n.toLocaleString('en-US')}`;
 }
 
-export function buildWelcomeProposalHtml(lead: LeadEmailData, appBaseUrl: string): string {
-  const logoUrl = `${appBaseUrl.replace(/\/$/, '')}/api/email/simply-biz-logo.png`;
-  const pdfUrl = `${appBaseUrl.replace(/\/$/, '')}/company-profile.pdf`;
-  const safeName = escapeHtml(lead.fullName || 'Founder');
-  const safeCode = escapeHtml(lead.trackingCode || 'Pending Reference');
+function formatPhone(lead: LeadEmailData): string {
+  const code = (lead.countryCode || '').trim();
+  const num = (lead.phone || '').trim();
+  if (!num) return '';
+  return num.startsWith('+') ? num : `${code} ${num}`.trim();
+}
+
+export function buildWelcomeProposalHtml(
+  lead: LeadEmailData,
+  appBaseUrl: string,
+  options: EmailRenderOptions = {}
+): string {
+  const logoSrc =
+    options.logoSrc || `${appBaseUrl.replace(/\/$/, '')}/api/email/simply-biz-logo.png`;
+  const safeName = escapeHtml(lead.fullName || 'Valued Client');
+  const safeCode = escapeHtml(lead.trackingCode || 'SBZ-PENDING');
+  const safeEmail = escapeHtml(lead.email || '');
+  const rawPhone = formatPhone(lead);
+  const safePhone = escapeHtml(rawPhone);
+  const safeJuris = escapeHtml(lead.jurisdiction || 'Free Zone');
   const safePkg = escapeHtml(lead.packageName || 'Custom UAE Business Setup');
-  const safeJuris = escapeHtml(lead.jurisdiction || 'UAE Free Zone / Mainland');
   const safeActivity = escapeHtml(lead.businessActivity || 'General Business Activity');
+  const safeMessage = escapeHtml(lead.message || '');
   const visas = Math.max(0, Number(lead.visaCount) || 0);
-  const totalAed = formatAed(lead.estimatedTotalAed || 5999);
-  const approxUsd = Math.round((Number(lead.estimatedTotalAed || 5999) || 0) / 3.6725).toLocaleString('en-US');
+  const estAmount = Number(lead.estimatedTotalAed) > 0 ? Number(lead.estimatedTotalAed) : 0;
+  const totalAed = estAmount > 0 ? formatAed(estAmount) : '';
+  const approxUsd = estAmount > 0 ? Math.round(estAmount / 3.6725).toLocaleString('en-US') : '';
+  const waText = encodeURIComponent(
+    `Hello Simply Biz, my reference ID is ${lead.trackingCode || ''}. Please assist with my UAE business setup.`
+  );
+  const telDigits = rawPhone.replace(/[^\d+]/g, '');
+
+  const row = (label: string, valueHtml: string, borderBottom = true) => `
+    <tr>
+      <td style="padding:10px 0;${borderBottom ? 'border-bottom:1px solid #EEF2F7;' : ''}font-size:13px;color:#64748B;width:165px;vertical-align:top;">${label}</td>
+      <td style="padding:10px 0;${borderBottom ? 'border-bottom:1px solid #EEF2F7;' : ''}font-size:13px;color:#0F172A;vertical-align:top;">${valueHtml}</td>
+    </tr>`;
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-  <title>Your Simply Biz UAE Setup Proposal</title>
+  <title>Inquiry Confirmed — Simply Biz</title>
 </head>
-<body style="margin:0;padding:0;background-color:#F4F6FA;font-family:Poppins,Arial,Helvetica,sans-serif;color:#0F172A;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F4F6FA;padding:32px 16px;">
+<body style="margin:0;padding:0;background-color:#F3F5F9;font-family:Poppins,Arial,Helvetica,sans-serif;color:#0F172A;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F3F5F9;padding:28px 14px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
-          <!-- Branded Header (natural 240:232 ratio -> 72x70) -->
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background:#FFFFFF;border-radius:14px;overflow:hidden;border:1px solid #E2E8F0;">
+          <!-- Top Accent Bar -->
           <tr>
-            <td style="background:#007D9E;padding:26px 32px;border-bottom:4px solid #F9602C;">
-              <img src="${escapeHtml(logoUrl)}" alt="Simply Biz UAE" width="72" height="70" style="display:block;border:0;outline:none;text-decoration:none;width:72px;height:70px;max-width:100%;" />
-              <p style="margin:10px 0 0 0;font-size:12px;color:#E6F4F8;letter-spacing:0.3px;">Dubai Company Formation &amp; Corporate Advisory · simplybizuae.com</p>
+            <td style="background:${SIMPLY_BIZ_EMAIL_BRAND.navy};padding:0;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td width="65%" style="height:5px;background:${SIMPLY_BIZ_EMAIL_BRAND.navy};font-size:0;line-height:0;">&nbsp;</td>
+                  <td width="35%" style="height:5px;background:${SIMPLY_BIZ_EMAIL_BRAND.orange};font-size:0;line-height:0;">&nbsp;</td>
+                </tr>
+              </table>
             </td>
           </tr>
-          <!-- Main Body -->
+          <!-- Branded Header -->
           <tr>
-            <td style="padding:32px;">
-              <h1 style="margin:0 0 12px 0;font-size:22px;line-height:1.3;color:#007D9E;font-weight:700;">Welcome, ${safeName}</h1>
-              <p style="margin:0 0 20px 0;font-size:14px;line-height:1.65;color:#334155;">
-                Thank you for contacting our Business Bay, Dubai advisory desk. We have locked your preliminary setup estimate and assigned your reference tracking code below.
-              </p>
-
-              <!-- Summary Box -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;margin-bottom:24px;">
+            <td style="background:${SIMPLY_BIZ_EMAIL_BRAND.navy};padding:22px 30px 24px 30px;border-bottom:4px solid ${SIMPLY_BIZ_EMAIL_BRAND.orange};">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td style="padding:18px 20px;border-bottom:1px solid #E2E8F0;">
-                    <span style="font-size:11px;color:#64748B;text-transform:uppercase;letter-spacing:0.8px;">Tracking Reference</span><br />
-                    <strong style="font-size:18px;color:#007D9E;font-family:'Courier New',monospace;">${safeCode}</strong>
+                  <td align="left" valign="middle">
+                    <a href="${SIMPLY_BIZ_EMAIL_BRAND.websiteUrl}" style="text-decoration:none;">
+                      <img src="${escapeHtml(logoSrc)}" alt="Simply Biz" width="136" height="78" style="display:block;border:0;outline:none;text-decoration:none;width:136px;height:78px;color:#FFFFFF;font-size:20px;font-weight:800;" />
+                    </a>
                   </td>
-                  <td align="right" style="padding:18px 20px;border-bottom:1px solid #E2E8F0;">
-                    <span style="font-size:11px;color:#64748B;text-transform:uppercase;letter-spacing:0.8px;">Estimated Total</span><br />
-                    <strong style="font-size:18px;color:#F9602C;">${escapeHtml(totalAed)}</strong>
-                    <span style="display:block;font-size:11px;color:#64748B;">approx. USD ${escapeHtml(approxUsd)}</span>
+                  <td align="right" valign="middle" style="padding-left:16px;">
+                    <span style="display:inline-block;background:${SIMPLY_BIZ_EMAIL_BRAND.orange};color:#FFFFFF;font-size:11px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;padding:8px 14px;border-radius:6px;white-space:nowrap;">INQUIRY CONFIRMED</span>
+                    <p style="margin:10px 0 0 0;font-size:12px;color:#E2E8F0;font-weight:600;white-space:nowrap;">UAE Business Setup &amp; Corporate Services</p>
                   </td>
                 </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Main Body -->
+          <tr>
+            <td style="padding:32px 30px 28px 30px;">
+              <h1 style="margin:0 0 14px 0;font-size:21px;line-height:1.3;color:${SIMPLY_BIZ_EMAIL_BRAND.navy};font-weight:800;">Dear ${safeName},</h1>
+              <p style="margin:0 0 22px 0;font-size:14px;line-height:1.7;color:#334155;">
+                Thank you for choosing <strong style="color:${SIMPLY_BIZ_EMAIL_BRAND.navy};">Simply Biz</strong>. We help entrepreneurs, investors, and businesses set up in Dubai and across the UAE—guiding you from choosing a business structure through to your licence, visa, and corporate bank account application. Our official <strong style="color:${SIMPLY_BIZ_EMAIL_BRAND.navy};">Simply Biz Business Card</strong> is attached to this email.
+              </p>
+
+              <!-- 3-Column Summary Strip -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;margin-bottom:22px;">
                 <tr>
-                  <td colspan="2" style="padding:16px 20px;font-size:13px;line-height:1.7;color:#334155;">
-                    <strong>Package:</strong> ${safePkg}<br />
-                    <strong>Jurisdiction:</strong> ${safeJuris}<br />
-                    <strong>Activity:</strong> ${safeActivity}<br />
-                    <strong>Investor / Employee Visas:</strong> ${visas}
+                  <td width="34%" style="padding:15px 16px;border-right:1px solid #E2E8F0;vertical-align:top;">
+                    <span style="display:block;font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;">REFERENCE ID</span>
+                    <strong style="font-size:14px;color:${SIMPLY_BIZ_EMAIL_BRAND.orange};font-family:'Courier New',monospace;word-break:break-word;">${safeCode}</strong>
+                  </td>
+                  <td width="31%" style="padding:15px 16px;border-right:1px solid #E2E8F0;vertical-align:top;">
+                    <span style="display:block;font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;">JURISDICTION</span>
+                    <strong style="font-size:14px;color:${SIMPLY_BIZ_EMAIL_BRAND.navy};">${safeJuris}</strong>
+                  </td>
+                  <td width="35%" style="padding:15px 16px;vertical-align:top;">
+                    <span style="display:block;font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;">ADVISORY DESK</span>
+                    <strong style="font-size:14px;color:${SIMPLY_BIZ_EMAIL_BRAND.navy};">One Point of Contact</strong>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Submitted Request Details Card -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1px solid #E2E8F0;border-left:4px solid ${SIMPLY_BIZ_EMAIL_BRAND.orange};border-radius:10px;margin-bottom:24px;">
+                <tr>
+                  <td style="padding:20px 22px;">
+                    <p style="margin:0 0 12px 0;font-size:12px;font-weight:800;color:${SIMPLY_BIZ_EMAIL_BRAND.navy};letter-spacing:0.8px;text-transform:uppercase;">YOUR SUBMITTED REQUEST</p>
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;">
+                      ${row('Reference ID', `<strong style="color:${SIMPLY_BIZ_EMAIL_BRAND.orange};font-family:'Courier New',monospace;">${safeCode}</strong>`)}
+                      ${row('Full Name', `<strong>${safeName}</strong>`)}
+                      ${safeEmail ? row('Email', `<a href="mailto:${safeEmail}" style="color:${SIMPLY_BIZ_EMAIL_BRAND.navy};text-decoration:underline;">${safeEmail}</a>`) : ''}
+                      ${safePhone ? row('WhatsApp', `<a href="tel:${escapeHtml(telDigits)}" style="color:${SIMPLY_BIZ_EMAIL_BRAND.navy};text-decoration:underline;">${safePhone}</a>`) : ''}
+                      ${row('Jurisdiction', safeJuris)}
+                      ${row('Service / Package', `<strong style="color:${SIMPLY_BIZ_EMAIL_BRAND.navy};">${safePkg}</strong>`)}
+                      ${row('Business Activity', safeActivity, visas > 0 || Boolean(totalAed) || Boolean(safeMessage))}
+                      ${visas > 0 ? row('Visas Required', `${visas} ${visas === 1 ? 'Visa' : 'Visas'}`, Boolean(totalAed) || Boolean(safeMessage)) : ''}
+                      ${totalAed ? row('Estimated Total', `<strong style="color:${SIMPLY_BIZ_EMAIL_BRAND.orange};">${escapeHtml(totalAed)}</strong> <span style="font-size:11px;color:#64748B;">(approx. USD ${escapeHtml(approxUsd)})</span>`, Boolean(safeMessage)) : ''}
+                      ${safeMessage ? row('Notes / Message', safeMessage, false) : ''}
+                    </table>
                   </td>
                 </tr>
               </table>
 
               <p style="margin:0 0 22px 0;font-size:14px;line-height:1.65;color:#334155;">
-                A senior formation advisor will reach out within <strong>15 business minutes</strong> (Mon–Sat, 09:00–19:00 GST) to verify your activity code and confirm exact authority fees.
+                A senior corporate advisor will contact you within <strong>15 business minutes</strong> (Mon–Sat, 09:00–19:00 GST) to confirm your activity code, exact authority fees, and timeline.
               </p>
 
               <!-- Action CTAs -->
-              <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:22px;">
                 <tr>
-                  <td style="padding-right:12px;">
-                    <a href="https://wa.me/971527329994?text=${encodeURIComponent(`Hello Simply Biz, my reference code is ${lead.trackingCode || ''}. Please confirm my setup proposal.`)}" style="display:inline-block;background:#F9602C;color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:600;padding:12px 22px;border-radius:8px;">Chat on WhatsApp</a>
+                  <td style="padding-right:10px;padding-bottom:8px;">
+                    <a href="https://wa.me/${SIMPLY_BIZ_EMAIL_BRAND.whatsappDigits}?text=${waText}" style="display:inline-block;background:${SIMPLY_BIZ_EMAIL_BRAND.orange};color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:700;padding:12px 22px;border-radius:8px;">Chat on WhatsApp</a>
                   </td>
-                  <td>
-                    <a href="${escapeHtml(pdfUrl)}" style="display:inline-block;background:#007D9E;color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:600;padding:12px 22px;border-radius:8px;">Download Company Profile PDF</a>
+                  <td style="padding-bottom:8px;">
+                    <a href="${SIMPLY_BIZ_EMAIL_BRAND.websiteUrl}" style="display:inline-block;background:${SIMPLY_BIZ_EMAIL_BRAND.navy};color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:700;padding:12px 22px;border-radius:8px;">Visit simply-biz.com</a>
                   </td>
                 </tr>
               </table>
 
-              <p style="margin:0;font-size:12px;color:#64748B;line-height:1.6;">
-                Next steps: (1) Passport copy &amp; activity confirmation, (2) Trade name reservation, (3) 48-hour E-License issuance, (4) Emirates ID &amp; corporate bank onboarding.
+              <p style="margin:0;font-size:12px;color:#64748B;line-height:1.65;">
+                <strong style="color:${SIMPLY_BIZ_EMAIL_BRAND.navy};">What happens next:</strong> (1) Activity &amp; trade name check, (2) KYC &amp; passport verification, (3) 48-hour E-License issuance, (4) Emirates ID &amp; corporate bank onboarding.
               </p>
             </td>
           </tr>
-          <!-- Dark Footer -->
+
+          <!-- Footer -->
           <tr>
-            <td style="background:#0B0F17;padding:20px 32px;color:#94A3B8;font-size:12px;line-height:1.6;">
-              <strong style="color:#FFFFFF;">Simply Biz UAE</strong> · Regal Tower, 14th Floor, 1501, Al Mustaqbal Street, Business Bay, Dubai<br />
-              Direct Desk: <a href="tel:+971527329994" style="color:#FFFFFF;text-decoration:none;">+971 52 732 9994</a> ·
-              Email: <a href="mailto:info@simply-biz.com" style="color:#FFFFFF;text-decoration:none;">info@simply-biz.com</a>
+            <td style="background:${SIMPLY_BIZ_EMAIL_BRAND.navy};padding:22px 30px;border-top:3px solid ${SIMPLY_BIZ_EMAIL_BRAND.orange};color:#E2E8F0;font-size:12px;line-height:1.7;">
+              <strong style="color:#FFFFFF;font-size:13px;">${SIMPLY_BIZ_EMAIL_BRAND.name}</strong><br />
+              ${SIMPLY_BIZ_EMAIL_BRAND.address}<br />
+              Web: <a href="${SIMPLY_BIZ_EMAIL_BRAND.websiteUrl}" style="color:#FFFFFF;text-decoration:none;font-weight:600;">${SIMPLY_BIZ_EMAIL_BRAND.websiteDisplay}</a> &nbsp;|&nbsp;
+              Email: <a href="mailto:${SIMPLY_BIZ_EMAIL_BRAND.email}" style="color:#FFFFFF;text-decoration:none;">${SIMPLY_BIZ_EMAIL_BRAND.email}</a> &nbsp;|&nbsp;
+              Phone: <a href="tel:+${SIMPLY_BIZ_EMAIL_BRAND.whatsappDigits}" style="color:#FFFFFF;text-decoration:none;">${SIMPLY_BIZ_EMAIL_BRAND.phoneDisplay}</a><br />
+              <span style="font-size:11px;color:#CBD5E1;">&copy; ${new Date().getFullYear()} ${SIMPLY_BIZ_EMAIL_BRAND.name} (${SIMPLY_BIZ_EMAIL_BRAND.domain}). All rights reserved.</span>
             </td>
           </tr>
         </table>
@@ -136,33 +229,54 @@ export function buildWelcomeProposalHtml(lead: LeadEmailData, appBaseUrl: string
 </html>`;
 }
 
-export function buildAdminLeadAlertHtml(lead: LeadEmailData, appBaseUrl: string): string {
-  const logoUrl = `${appBaseUrl.replace(/\/$/, '')}/api/email/simply-biz-logo.png`;
+export function buildAdminLeadAlertHtml(
+  lead: LeadEmailData,
+  appBaseUrl: string,
+  options: EmailRenderOptions = {}
+): string {
+  const logoSrc =
+    options.logoSrc || `${appBaseUrl.replace(/\/$/, '')}/api/email/simply-biz-logo.png`;
+  const formattedPhone = formatPhone(lead) || 'N/A';
+
   return `<!DOCTYPE html>
 <html lang="en">
-<body style="margin:0;padding:24px;background:#F4F6FA;font-family:Poppins,Arial,sans-serif;color:#0F172A;">
+<body style="margin:0;padding:24px;background:#F3F5F9;font-family:Poppins,Arial,sans-serif;color:#0F172A;">
   <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;margin:0 auto;background:#FFFFFF;border-radius:12px;overflow:hidden;border:1px solid #E2E8F0;">
     <tr>
-      <td style="background:#007D9E;padding:20px 26px;border-bottom:3px solid #F9602C;">
-        <img src="${escapeHtml(logoUrl)}" alt="Simply Biz UAE" width="60" height="58" style="display:block;border:0;width:60px;height:58px;" />
-        <p style="margin:8px 0 0 0;color:#FFFFFF;font-size:13px;font-weight:700;">New Lead Registered — ${escapeHtml(lead.source || 'Website')}</p>
+      <td style="background:${SIMPLY_BIZ_EMAIL_BRAND.navy};padding:20px 26px;border-bottom:4px solid ${SIMPLY_BIZ_EMAIL_BRAND.orange};">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+          <tr>
+            <td align="left" valign="middle">
+              <img src="${escapeHtml(logoSrc)}" alt="Simply Biz" width="118" height="68" style="display:block;border:0;width:118px;height:68px;" />
+            </td>
+            <td align="right" valign="middle">
+              <span style="display:inline-block;background:${SIMPLY_BIZ_EMAIL_BRAND.orange};color:#FFFFFF;font-size:10px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;padding:6px 12px;border-radius:5px;">NEW LEAD ALERT</span>
+              <p style="margin:8px 0 0 0;color:#E2E8F0;font-size:12px;font-weight:600;">${escapeHtml(SIMPLY_BIZ_EMAIL_BRAND.domain)} · ${escapeHtml(lead.source || 'Website')}</p>
+            </td>
+          </tr>
+        </table>
       </td>
     </tr>
     <tr>
       <td style="padding:24px 26px;font-size:13px;line-height:1.7;">
         <table width="100%" cellspacing="0" cellpadding="6" border="0" style="border-collapse:collapse;">
-          <tr><td style="color:#64748B;width:160px;">Reference Code</td><td><strong>${escapeHtml(lead.trackingCode || 'N/A')}</strong></td></tr>
+          <tr><td style="color:#64748B;width:160px;">Reference ID</td><td><strong style="color:${SIMPLY_BIZ_EMAIL_BRAND.orange};font-family:'Courier New',monospace;">${escapeHtml(lead.trackingCode || 'N/A')}</strong></td></tr>
           <tr><td style="color:#64748B;">Full Name</td><td><strong>${escapeHtml(lead.fullName)}</strong></td></tr>
-          <tr><td style="color:#64748B;">Email</td><td><a href="mailto:${escapeHtml(lead.email)}">${escapeHtml(lead.email)}</a></td></tr>
-          <tr><td style="color:#64748B;">Phone / WhatsApp</td><td>${escapeHtml(`${lead.countryCode || ''} ${lead.phone || ''}`.trim() || 'N/A')}</td></tr>
-          <tr><td style="color:#64748B;">Jurisdiction</td><td>${escapeHtml(lead.jurisdiction || 'N/A')}</td></tr>
+          <tr><td style="color:#64748B;">Email</td><td><a href="mailto:${escapeHtml(lead.email)}" style="color:${SIMPLY_BIZ_EMAIL_BRAND.navy};">${escapeHtml(lead.email)}</a></td></tr>
+          <tr><td style="color:#64748B;">Phone / WhatsApp</td><td>${escapeHtml(formattedPhone)}</td></tr>
+          <tr><td style="color:#64748B;">Jurisdiction</td><td><strong style="color:${SIMPLY_BIZ_EMAIL_BRAND.navy};">${escapeHtml(lead.jurisdiction || 'N/A')}</strong></td></tr>
           <tr><td style="color:#64748B;">Package / Activity</td><td>${escapeHtml(lead.packageName || 'N/A')} · ${escapeHtml(lead.businessActivity || 'N/A')}</td></tr>
           <tr><td style="color:#64748B;">Visa Count</td><td>${Math.max(0, Number(lead.visaCount) || 0)}</td></tr>
-          <tr><td style="color:#64748B;">Estimated Value</td><td><strong style="color:#F9602C;">${escapeHtml(formatAed(lead.estimatedTotalAed))}</strong></td></tr>
+          <tr><td style="color:#64748B;">Estimated Value</td><td><strong style="color:${SIMPLY_BIZ_EMAIL_BRAND.orange};">${escapeHtml(formatAed(lead.estimatedTotalAed))}</strong></td></tr>
           <tr><td style="color:#64748B;">Traffic Source</td><td>${escapeHtml(lead.sourceType || 'organic')} ${lead.gclid ? `(GCLID: ${escapeHtml(lead.gclid)})` : ''}</td></tr>
           ${lead.utm_campaign ? `<tr><td style="color:#64748B;">Campaign</td><td>${escapeHtml(lead.utm_campaign)}</td></tr>` : ''}
           ${lead.message ? `<tr><td style="color:#64748B;vertical-align:top;">Notes / Message</td><td>${escapeHtml(lead.message)}</td></tr>` : ''}
         </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="background:#F8FAFC;border-top:1px solid #E2E8F0;padding:12px 26px;font-size:11px;color:#64748B;">
+        Internal notification sent by <strong style="color:${SIMPLY_BIZ_EMAIL_BRAND.navy};">${SIMPLY_BIZ_EMAIL_BRAND.name}</strong> (${SIMPLY_BIZ_EMAIL_BRAND.domain}). Customer attachment is included only on the welcome email.
       </td>
     </tr>
   </table>
@@ -172,34 +286,61 @@ export function buildAdminLeadAlertHtml(lead: LeadEmailData, appBaseUrl: string)
 
 export function buildProposalEml(lead: LeadEmailData, appBaseUrl: string): string {
   const html = buildWelcomeProposalHtml(lead, appBaseUrl);
-  const subject = `Your Dubai Business Setup Proposal — Ref ${lead.trackingCode || 'SBZ'} | Simply Biz UAE`;
-  const boundary = `sbz_boundary_${Date.now()}`;
+  const subject = `Inquiry Confirmed — Ref ${lead.trackingCode || 'SBZ'} | Simply Biz`;
+  const mixedBoundary = `sbz_mixed_${Date.now()}`;
+  const altBoundary = `sbz_alt_${Date.now()}`;
   const cleanTo = (lead.email || '').replace(/[\r\n]/g, '');
   const cleanSubj = subject.replace(/[\r\n]/g, '');
 
-  return [
-    `From: Simply Biz UAE <info@simply-biz.com>`,
+  const parts: string[] = [
+    `From: ${SIMPLY_BIZ_EMAIL_BRAND.name} <${SIMPLY_BIZ_EMAIL_BRAND.email}>`,
     `To: ${cleanTo}`,
+    `Reply-To: ${SIMPLY_BIZ_EMAIL_BRAND.email}`,
     `Subject: ${cleanSubj}`,
     `MIME-Version: 1.0`,
-    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    `Content-Type: multipart/mixed; boundary="${mixedBoundary}"`,
     ``,
-    `--${boundary}`,
+    `--${mixedBoundary}`,
+    `Content-Type: multipart/alternative; boundary="${altBoundary}"`,
+    ``,
+    `--${altBoundary}`,
     `Content-Type: text/plain; charset=UTF-8`,
     ``,
-    `Welcome ${lead.fullName},`,
-    `Your Dubai setup proposal reference is ${lead.trackingCode || 'SBZ'}.`,
-    `Estimated Total: ${formatAed(lead.estimatedTotalAed)}`,
-    `Package: ${lead.packageName || 'UAE Business Setup'}`,
-    `WhatsApp Desk: https://wa.me/971527329994`,
-    `Company Profile PDF: ${appBaseUrl.replace(/\/$/, '')}/company-profile.pdf`,
+    `Dear ${lead.fullName || 'Valued Client'},`,
     ``,
-    `--${boundary}`,
+    `Thank you for choosing Simply Biz (${SIMPLY_BIZ_EMAIL_BRAND.websiteDisplay}).`,
+    `Reference ID: ${lead.trackingCode || 'SBZ'}`,
+    `Jurisdiction: ${lead.jurisdiction || 'Free Zone'}`,
+    `Package: ${lead.packageName || 'UAE Business Setup'}`,
+    `Estimated Total: ${formatAed(lead.estimatedTotalAed)}`,
+    ``,
+    `Our official Simply Biz Business Card PDF is attached to this email.`,
+    `WhatsApp: https://wa.me/${SIMPLY_BIZ_EMAIL_BRAND.whatsappDigits}`,
+    `Website: ${SIMPLY_BIZ_EMAIL_BRAND.websiteUrl}`,
+    `Email: ${SIMPLY_BIZ_EMAIL_BRAND.email}`,
+    ``,
+    `--${altBoundary}`,
     `Content-Type: text/html; charset=UTF-8`,
     ``,
     html,
     ``,
-    `--${boundary}--`,
-    ``,
-  ].join('\r\n');
+    `--${altBoundary}--`,
+  ];
+
+  const pdfPath = path.resolve(process.cwd(), 'public', SIMPLY_BIZ_EMAIL_BRAND.businessCardPdfRelPath);
+  if (fs.existsSync(pdfPath)) {
+    const base64Pdf = fs.readFileSync(pdfPath).toString('base64').replace(/(.{76})/g, '$1\r\n');
+    parts.push(
+      ``,
+      `--${mixedBoundary}`,
+      `Content-Type: application/pdf; name="${SIMPLY_BIZ_EMAIL_BRAND.businessCardAttachmentName}"`,
+      `Content-Transfer-Encoding: base64`,
+      `Content-Disposition: attachment; filename="${SIMPLY_BIZ_EMAIL_BRAND.businessCardAttachmentName}"`,
+      ``,
+      base64Pdf
+    );
+  }
+
+  parts.push(``, `--${mixedBoundary}--`, ``);
+  return parts.join('\r\n');
 }

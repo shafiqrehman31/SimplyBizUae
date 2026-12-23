@@ -1,12 +1,27 @@
+import fs from 'fs';
+import path from 'path';
 import nodemailer from 'nodemailer';
 import { mergeAdminRecipients } from './customCrm.js';
 import {
   buildAdminLeadAlertHtml,
   buildWelcomeProposalHtml,
+  SIMPLY_BIZ_EMAIL_BRAND,
   type LeadEmailData,
 } from './emailTemplates.js';
 
 export type EmailTransportMode = 'smtp' | 'resend' | 'webhook' | 'none';
+
+const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
+
+function loadLogoBuffer(): Buffer | null {
+  const logoPath = path.resolve(PUBLIC_DIR, SIMPLY_BIZ_EMAIL_BRAND.logoPngFile);
+  return fs.existsSync(logoPath) ? fs.readFileSync(logoPath) : null;
+}
+
+function loadBusinessCardPdf(): Buffer | null {
+  const pdfPath = path.resolve(PUBLIC_DIR, SIMPLY_BIZ_EMAIL_BRAND.businessCardPdfRelPath);
+  return fs.existsSync(pdfPath) ? fs.readFileSync(pdfPath) : null;
+}
 
 function cleanEnv(value?: string): string {
   if (!value) return '';
@@ -52,6 +67,10 @@ export function getEmailStatus() {
       resend: hasResend,
       webhook: hasWebhook,
     },
+    assets: {
+      logoAvailable: Boolean(loadLogoBuffer()),
+      businessCardPdfAvailable: Boolean(loadBusinessCardPdf()),
+    },
   };
 }
 
@@ -66,12 +85,22 @@ function formatSmtpError(err: unknown): string {
   return raw;
 }
 
+interface MailAttachment {
+  filename: string;
+  content: Buffer;
+  contentType: string;
+  cid?: string;
+}
+
 interface MailPayload {
   to: string[];
   subject: string;
   html: string;
+  smtpHtml?: string;
   from: string;
   replyTo?: string;
+  attachments?: MailAttachment[];
+  inlineLogo?: Buffer | null;
 }
 
 async function sendViaActiveTransport(mail: MailPayload): Promise<{ ok: boolean; transport: EmailTransportMode; error?: string }> {
@@ -107,12 +136,40 @@ async function sendViaActiveTransport(mail: MailPayload): Promise<{ ok: boolean;
         socketTimeout: 15000,
         ...(isOffice365 && !secure ? { tls: { minVersion: 'TLSv1.2' } } : {}),
       });
+
+      const smtpAttachments: Array<{
+        filename: string;
+        content: Buffer;
+        contentType: string;
+        cid?: string;
+      }> = [];
+
+      if (mail.inlineLogo) {
+        smtpAttachments.push({
+          filename: SIMPLY_BIZ_EMAIL_BRAND.logoPngFile,
+          content: mail.inlineLogo,
+          contentType: 'image/png',
+          cid: 'simplybiz-logo',
+        });
+      }
+      if (mail.attachments?.length) {
+        for (const att of mail.attachments) {
+          smtpAttachments.push({
+            filename: att.filename,
+            content: att.content,
+            contentType: att.contentType,
+            ...(att.cid ? { cid: att.cid } : {}),
+          });
+        }
+      }
+
       await transporter.sendMail({
         from: safeFrom,
         to: safeTo.join(', '),
         subject: safeSubject,
-        html: mail.html,
+        html: mail.smtpHtml || mail.html,
         replyTo: safeReplyTo,
+        ...(smtpAttachments.length ? { attachments: smtpAttachments } : {}),
       });
       return { ok: true, transport: 'smtp' };
     } catch (err) {
@@ -124,6 +181,11 @@ async function sendViaActiveTransport(mail: MailPayload): Promise<{ ok: boolean;
   if (status.transports.resend) {
     lastTransport = 'resend';
     try {
+      const resendAttachments = (mail.attachments || []).map((att) => ({
+        filename: att.filename,
+        content: att.content.toString('base64'),
+      }));
+
       const resp = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
@@ -136,6 +198,7 @@ async function sendViaActiveTransport(mail: MailPayload): Promise<{ ok: boolean;
           subject: safeSubject,
           html: mail.html,
           reply_to: safeReplyTo,
+          ...(resendAttachments.length ? { attachments: resendAttachments } : {}),
         }),
       });
       if (resp.ok) {
@@ -162,15 +225,21 @@ async function sendViaActiveTransport(mail: MailPayload): Promise<{ ok: boolean;
       if (webhookSecret) {
         headers['x-webhook-secret'] = webhookSecret;
       }
+      const webhookAttachments = (mail.attachments || []).map((att) => ({
+        filename: att.filename,
+        contentType: att.contentType,
+        contentBase64: att.content.toString('base64'),
+      }));
       const resp = await fetch(webhookUrl.toString(), {
         method: 'POST',
         headers,
         body: JSON.stringify({
-          ...mail,
           from: safeFrom,
           to: safeTo,
           subject: safeSubject,
+          html: mail.html,
           replyTo: safeReplyTo,
+          ...(webhookAttachments.length ? { attachments: webhookAttachments } : {}),
         }),
       });
       if (resp.ok) {
@@ -202,11 +271,13 @@ export async function dispatchLeadEmails(
   const from =
     cleanEnv(process.env.SMTP_FROM) ||
     cleanEnv(process.env.RESEND_FROM_EMAIL) ||
-    (smtpUser ? `Simply Biz <${smtpUser}>` : 'Simply Biz <info@simply-biz.com>');
-  const replyToAddress = smtpUser || 'info@simply-biz.com';
+    `${SIMPLY_BIZ_EMAIL_BRAND.name} <${smtpUser || SIMPLY_BIZ_EMAIL_BRAND.email}>`;
+  const replyToAddress = smtpUser || SIMPLY_BIZ_EMAIL_BRAND.email;
+  const inlineLogo = loadLogoBuffer();
+  const logoFallbackUrl = `${appBaseUrl.replace(/\/$/, '')}/api/email/simply-biz-logo.png`;
 
   const results: {
-    welcome: { ok: boolean; skipped?: boolean; transport?: string; error?: string };
+    welcome: { ok: boolean; skipped?: boolean; transport?: string; error?: string; pdfAttached?: boolean };
     adminAlert: { ok: boolean; recipients: string[]; transport?: string; error?: string };
   } = {
     welcome: { ok: false, skipped: true },
@@ -217,23 +288,48 @@ export async function dispatchLeadEmails(
     options.isManualProposal || (options.sendWelcome !== false && status.welcomeEmailEnabled);
 
   if (shouldSendWelcome && lead.email) {
+    const businessCardPdf = loadBusinessCardPdf();
+    const welcomeAttachments: MailAttachment[] = businessCardPdf
+      ? [
+          {
+            filename: SIMPLY_BIZ_EMAIL_BRAND.businessCardAttachmentName,
+            content: businessCardPdf,
+            contentType: 'application/pdf',
+          },
+        ]
+      : [];
+
     const welcomeRes = await sendViaActiveTransport({
       from,
       to: [lead.email],
-      subject: `Your Dubai Business Setup Proposal — Ref ${lead.trackingCode || 'SBZ'} | Simply Biz UAE`,
-      html: buildWelcomeProposalHtml(lead, appBaseUrl),
+      subject: `Inquiry Confirmed — Ref ${lead.trackingCode || 'SBZ'} | ${SIMPLY_BIZ_EMAIL_BRAND.name}`,
+      html: buildWelcomeProposalHtml(lead, appBaseUrl, { logoSrc: logoFallbackUrl }),
+      smtpHtml: inlineLogo
+        ? buildWelcomeProposalHtml(lead, appBaseUrl, { logoSrc: 'cid:simplybiz-logo' })
+        : undefined,
       replyTo: replyToAddress,
+      attachments: welcomeAttachments,
+      inlineLogo,
     });
-    results.welcome = { ...welcomeRes, skipped: false };
+    results.welcome = {
+      ...welcomeRes,
+      skipped: false,
+      pdfAttached: Boolean(businessCardPdf),
+    };
   }
 
   if (!options.isManualProposal) {
+    // Admin alert intentionally excludes the Business Card PDF attachment
     const adminRes = await sendViaActiveTransport({
       from,
       to: status.adminRecipients,
-      subject: `New Lead Registered: ${lead.fullName} (${lead.trackingCode || lead.source || 'Web'})`,
-      html: buildAdminLeadAlertHtml(lead, appBaseUrl),
+      subject: `New Lead Registered: ${lead.fullName} (${lead.trackingCode || lead.source || 'Web'}) | ${SIMPLY_BIZ_EMAIL_BRAND.name}`,
+      html: buildAdminLeadAlertHtml(lead, appBaseUrl, { logoSrc: logoFallbackUrl }),
+      smtpHtml: inlineLogo
+        ? buildAdminLeadAlertHtml(lead, appBaseUrl, { logoSrc: 'cid:simplybiz-logo' })
+        : undefined,
       replyTo: lead.email || undefined,
+      inlineLogo,
     });
     results.adminAlert = { ...adminRes, recipients: status.adminRecipients };
   }

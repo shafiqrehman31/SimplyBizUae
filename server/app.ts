@@ -226,8 +226,16 @@ export function createApiApp(): Express {
   app.get('/booklet.pdf', serveProfilePdf);
   app.get('/api/booklet.pdf', serveProfilePdf);
 
-  // Email logo endpoint (trimmed white logo matching 240x232 natural ratio)
+  // Email logo endpoint (trimmed white+orange Simply Biz logo matching 360x207 natural ratio)
   app.get('/api/email/simply-biz-logo.png', (_req, res) => {
+    const newLogoPath = path.resolve(PUBLIC_DIR, 'simply-biz-com-logo-dark.png');
+    if (fs.existsSync(newLogoPath)) {
+      const buf = fs.readFileSync(newLogoPath);
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.send(buf);
+      return;
+    }
     const pngPath = path.resolve(PUBLIC_DIR, 'simply-biz-logo-white.png');
     if (fs.existsSync(pngPath)) {
       const buf = fs.readFileSync(pngPath);
@@ -317,10 +325,18 @@ export function createApiApp(): Express {
       return;
     }
     const baseUrl = resolveAppBaseUrl(req);
+    const logoPath = path.resolve(PUBLIC_DIR, 'simply-biz-com-logo-dark.png');
+    const previewLogoSrc = fs.existsSync(logoPath)
+      ? `data:image/png;base64,${fs.readFileSync(logoPath).toString('base64')}`
+      : `${baseUrl}/api/email/simply-biz-logo.png`;
     if (body.previewOnly) {
       res.json({
         ok: true,
-        previewHtml: buildWelcomeProposalHtml({ ...body, email: recipient }, baseUrl),
+        previewHtml: buildWelcomeProposalHtml(
+          { ...body, email: recipient },
+          baseUrl,
+          { logoSrc: previewLogoSrc }
+        ),
       });
       return;
     }
@@ -332,7 +348,9 @@ export function createApiApp(): Express {
     res.json({
       ok: true,
       result,
-      previewHtml: body.includePreview ? buildWelcomeProposalHtml({ ...body, email: recipient }, baseUrl) : undefined,
+      previewHtml: body.includePreview
+        ? buildWelcomeProposalHtml({ ...body, email: recipient }, baseUrl, { logoSrc: previewLogoSrc })
+        : undefined,
     });
   });
 
