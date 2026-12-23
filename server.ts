@@ -2,8 +2,8 @@ import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
 import express from 'express';
-import { createApiApp } from './server/app';
-import { generateSimplyBizProfilePdf } from './server/pdfGenerator';
+import { createApiApp } from './server/app.js';
+import { generateSimplyBizProfilePdf } from './server/pdfGenerator.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.resolve(process.cwd(), 'public');

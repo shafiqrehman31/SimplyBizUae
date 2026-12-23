@@ -1,10 +1,10 @@
 import nodemailer from 'nodemailer';
-import { mergeAdminRecipients } from './customCrm';
+import { mergeAdminRecipients } from './customCrm.js';
 import {
   buildAdminLeadAlertHtml,
   buildWelcomeProposalHtml,
   type LeadEmailData,
-} from './emailTemplates';
+} from './emailTemplates.js';
 
 export type EmailTransportMode = 'smtp' | 'resend' | 'webhook' | 'none';
 

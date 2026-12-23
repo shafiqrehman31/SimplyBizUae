@@ -1,5 +1,8 @@
-import { createApiApp } from '../server/app';
+import type { Request, Response } from 'express';
+import { createApiApp } from '../server/app.js';
 
 const app = createApiApp();
 
-export default app;
+export default function handler(req: Request, res: Response) {
+  return app(req, res);
+}

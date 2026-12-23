@@ -2,10 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import express, { type Express, type Request, type Response } from 'express';
 import { GoogleGenAI } from '@google/genai';
-import { generateSimplyBizProfilePdf } from './pdfGenerator';
-import { buildCrmPayload, forwardLeadToCustomCrm } from './customCrm';
-import { buildProposalEml, buildWelcomeProposalHtml } from './emailTemplates';
-import { dispatchLeadEmails, getEmailStatus } from './mailer';
+import { generateSimplyBizProfilePdf } from './pdfGenerator.js';
+import { buildCrmPayload, forwardLeadToCustomCrm } from './customCrm.js';
+import { buildProposalEml, buildWelcomeProposalHtml } from './emailTemplates.js';
+import { dispatchLeadEmails, getEmailStatus } from './mailer.js';
 
 const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
