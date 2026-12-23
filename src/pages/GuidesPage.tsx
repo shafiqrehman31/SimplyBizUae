@@ -118,7 +118,6 @@ export function GuidesPage({ cms, posts, onReadArticle }: GuidesPageProps) {
     <div className="py-16 lg:py-20 bg-[#FAFAFB]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mb-10">
-          <p className="text-xs font-semibold text-[#F9602C] mb-2">Guides &amp; Insights</p>
           <h1 className="text-4xl font-extrabold text-[#007D9E] tracking-tight">
             UAE Business Setup &amp; Compliance Library
           </h1>

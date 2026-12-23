@@ -26,7 +26,6 @@ export function FreeZonesPage({ cms, onSelectInCalculator }: FreeZonesPageProps)
     <div className="py-16 lg:py-20 bg-[#FAFAFB]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mb-10">
-          <p className="text-xs font-semibold text-[#F9602C] mb-2">UAE Free Zones</p>
           <h1 className="text-4xl font-extrabold text-[#007D9E] tracking-tight" style={{ textWrap: 'balance' }}>
             Compare Top UAE Free Zone Jurisdictions Side by Side
           </h1>

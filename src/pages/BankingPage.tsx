@@ -53,7 +53,6 @@ export function BankingPage({ onNavigate }: BankingPageProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center">
-            <p className="text-xs font-semibold text-[#F9602C] mb-2">Corporate Banking &amp; Visas</p>
             <h1 className="text-4xl font-extrabold text-[#007D9E] tracking-tight" style={{ textWrap: 'balance' }}>
               Pre-Vetted UAE Corporate Bank Onboarding
             </h1>

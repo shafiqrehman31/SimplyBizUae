@@ -14,7 +14,6 @@ export function CustomCmsPage({ page, onNavigate }: CustomCmsPageProps) {
     <div className="py-16 lg:py-24 bg-[#FAFAFB]">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-white rounded-2xl border border-slate-200 p-8 sm:p-12">
-          <p className="text-xs font-semibold text-[#F9602C] mb-2">{page.label}</p>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-[#007D9E] tracking-tight">
             {page.pageTitle || page.label}
           </h1>

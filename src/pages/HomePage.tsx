@@ -158,12 +158,6 @@ export function HomePage({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Left Editorial Proposition */}
             <div className="lg:col-span-7 pt-1 lg:pt-6 space-y-5">
-              {cms.promoNotice && (
-                <p className="text-xs font-semibold text-[#F9602C]">
-                  {cms.promoNotice}
-                </p>
-              )}
-
               <h1
                 className="text-4xl sm:text-5xl lg:text-[54px] font-extrabold text-[#007D9E] leading-[1.08] tracking-tight"
                 style={{ textWrap: 'balance' }}
@@ -262,7 +256,6 @@ export function HomePage({
       <section id="packages" className="scroll-mt-28 py-20 bg-[#FAFAFB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-12">
-            <p className="text-xs font-semibold text-[#F9602C] mb-2">Packages &amp; Pricing</p>
             <h2 className="text-3xl font-bold text-[#007D9E] tracking-tight" style={{ textWrap: 'balance' }}>
               Three Transparent Setup Packages Built Around Your Goals
             </h2>
@@ -340,7 +333,6 @@ export function HomePage({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             <div className="lg:col-span-7">
-              <p className="text-xs font-semibold text-[#F9602C] mb-2">Zero Hidden Markups</p>
               <h2 className="text-3xl font-bold text-[#007D9E] tracking-tight mb-3">
                 Authority vs. Service Fee Split
               </h2>
@@ -375,7 +367,6 @@ export function HomePage({
             </div>
 
             <div className="lg:col-span-5">
-              <p className="text-xs font-semibold text-[#F9602C] mb-2">Modular Services</p>
               <h3 className="text-2xl font-bold text-[#007D9E] mb-3">Optional Add-Ons</h3>
               <p className="text-sm text-slate-600 mb-6">
                 Add visas, tax registrations, or compliance vetting only when your business needs them.
@@ -402,7 +393,6 @@ export function HomePage({
       <section id="our-process" className="scroll-mt-28 py-20 bg-[#FAFAFB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-12">
-            <p className="text-xs font-semibold text-[#F9602C] mb-2">Our Process</p>
             <h2 className="text-3xl font-bold text-[#007D9E] tracking-tight" style={{ textWrap: 'balance' }}>
               From First Call to Active UAE Company in Four Steps
             </h2>
@@ -429,7 +419,6 @@ export function HomePage({
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
               <div>
-                <p className="text-xs font-semibold text-[#F9602C] mb-2">Verified Founder Reviews</p>
                 <h2 className="text-3xl font-bold text-[#007D9E] tracking-tight">
                   Trusted by International Founders &amp; SMEs
                 </h2>
@@ -493,7 +482,6 @@ export function HomePage({
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch mb-14">
               <div className="lg:col-span-6 flex flex-col justify-center space-y-5">
-                <p className="text-xs font-semibold text-[#F9602C]">About Simply Biz UAE</p>
                 <h2 className="text-3xl font-bold text-[#007D9E] tracking-tight" style={{ textWrap: 'balance' }}>
                   Business Bay Advisory Desk Dedicated to Zero-Surprise Incorporation
                 </h2>
@@ -558,7 +546,6 @@ export function HomePage({
       <section className="py-20 bg-[#FAFAFB]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <p className="text-xs font-semibold text-[#F9602C] mb-2">Common Questions</p>
             <h2 className="text-3xl font-bold text-[#007D9E] tracking-tight">
               Frequently Asked Questions
             </h2>
@@ -601,7 +588,6 @@ export function HomePage({
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
               <div>
-                <p className="text-xs font-semibold text-[#F9602C] mb-2">Founder Guides</p>
                 <h2 className="text-3xl font-bold text-[#007D9E] tracking-tight">
                   Regulatory Playbooks &amp; Tax Updates
                 </h2>

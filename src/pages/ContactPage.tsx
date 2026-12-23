@@ -212,7 +212,6 @@ export function ContactPage({ cms, onComplete }: ContactPageProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-5 space-y-6">
             <div>
-              <p className="text-xs font-semibold text-[#F9602C] mb-2">Contact Simply Biz UAE</p>
               <h1 className="text-4xl font-extrabold text-[#007D9E] tracking-tight">
                 Request Your Written Dubai Setup Proposal
               </h1>

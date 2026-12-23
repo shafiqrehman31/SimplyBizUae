@@ -23,7 +23,6 @@ export function MainlandPage({ cms, onSelectInCalculator, onNavigate }: Mainland
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
           <div className="lg:col-span-7 flex flex-col justify-center">
-            <p className="text-xs font-semibold text-[#F9602C] mb-2">Dubai Economy &amp; Tourism (DET)</p>
             <h1 className="text-4xl font-extrabold text-[#007D9E] tracking-tight" style={{ textWrap: 'balance' }}>
               Dubai Mainland (DET) Company Formation with Full Onshore Freedom
             </h1>

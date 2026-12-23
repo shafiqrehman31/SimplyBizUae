@@ -40,7 +40,6 @@ export function TrackerSection() {
     <section id="tracker" className="py-20 bg-white border-y border-slate-200/70">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-10">
-          <p className="text-xs font-semibold text-[#F9602C] mb-2">Live Formation Progress Tracker</p>
           <h2 className="text-3xl font-bold text-[#007D9E] tracking-tight" style={{ textWrap: 'balance' }}>
             Track Your UAE Company Setup in Real Time
           </h2>
