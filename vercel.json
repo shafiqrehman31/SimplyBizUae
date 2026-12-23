@@ -2,7 +2,7 @@
   "functions": {
     "api/index.ts": {
       "maxDuration": 30,
-      "includeFiles": "public/{company-profile.pdf,simply-biz-com-logo-dark.png,simply-biz-logo-white.png,simply-biz-logo-white.svg,assets/aistudio/Simply_Biz_Business_Card_9f10f41a.pdf}"
+      "includeFiles": "public/{company-profile.pdf,simply-biz-com-logo-dark.png,assets/aistudio/Simply-Biz-Logo-png_ca8d7e32.png,assets/aistudio/Simply-Biz_Company_Profile_5083de67.pdf}"
     }
   },
   "rewrites": [

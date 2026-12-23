@@ -14,12 +14,14 @@ export type EmailTransportMode = 'smtp' | 'resend' | 'webhook' | 'none';
 const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
 
 function loadLogoBuffer(): Buffer | null {
-  const logoPath = path.resolve(PUBLIC_DIR, SIMPLY_BIZ_EMAIL_BRAND.logoPngFile);
-  return fs.existsSync(logoPath) ? fs.readFileSync(logoPath) : null;
+  const darkLogoPath = path.resolve(PUBLIC_DIR, SIMPLY_BIZ_EMAIL_BRAND.logoPngFile);
+  if (fs.existsSync(darkLogoPath)) return fs.readFileSync(darkLogoPath);
+  const sourceLogoPath = path.resolve(PUBLIC_DIR, SIMPLY_BIZ_EMAIL_BRAND.sourceLogoPngRelPath);
+  return fs.existsSync(sourceLogoPath) ? fs.readFileSync(sourceLogoPath) : null;
 }
 
-function loadBusinessCardPdf(): Buffer | null {
-  const pdfPath = path.resolve(PUBLIC_DIR, SIMPLY_BIZ_EMAIL_BRAND.businessCardPdfRelPath);
+function loadCompanyProfilePdf(): Buffer | null {
+  const pdfPath = path.resolve(PUBLIC_DIR, SIMPLY_BIZ_EMAIL_BRAND.companyProfilePdfRelPath);
   return fs.existsSync(pdfPath) ? fs.readFileSync(pdfPath) : null;
 }
 
@@ -69,7 +71,7 @@ export function getEmailStatus() {
     },
     assets: {
       logoAvailable: Boolean(loadLogoBuffer()),
-      businessCardPdfAvailable: Boolean(loadBusinessCardPdf()),
+      companyProfilePdfAvailable: Boolean(loadCompanyProfilePdf()),
     },
   };
 }
@@ -288,12 +290,12 @@ export async function dispatchLeadEmails(
     options.isManualProposal || (options.sendWelcome !== false && status.welcomeEmailEnabled);
 
   if (shouldSendWelcome && lead.email) {
-    const businessCardPdf = loadBusinessCardPdf();
-    const welcomeAttachments: MailAttachment[] = businessCardPdf
+    const companyProfilePdf = loadCompanyProfilePdf();
+    const welcomeAttachments: MailAttachment[] = companyProfilePdf
       ? [
           {
-            filename: SIMPLY_BIZ_EMAIL_BRAND.businessCardAttachmentName,
-            content: businessCardPdf,
+            filename: SIMPLY_BIZ_EMAIL_BRAND.companyProfileAttachmentName,
+            content: companyProfilePdf,
             contentType: 'application/pdf',
           },
         ]
@@ -314,12 +316,12 @@ export async function dispatchLeadEmails(
     results.welcome = {
       ...welcomeRes,
       skipped: false,
-      pdfAttached: Boolean(businessCardPdf),
+      pdfAttached: Boolean(companyProfilePdf),
     };
   }
 
   if (!options.isManualProposal) {
-    // Admin alert intentionally excludes the Business Card PDF attachment
+    // Admin alert intentionally excludes the Company Profile PDF attachment
     const adminRes = await sendViaActiveTransport({
       from,
       to: status.adminRecipients,

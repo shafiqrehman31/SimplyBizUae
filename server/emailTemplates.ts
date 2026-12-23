@@ -43,8 +43,9 @@ export const SIMPLY_BIZ_EMAIL_BRAND = {
   navy: '#00106b',
   orange: '#f85508',
   logoPngFile: 'simply-biz-com-logo-dark.png',
-  businessCardPdfRelPath: path.join('assets', 'aistudio', 'Simply_Biz_Business_Card_9f10f41a.pdf'),
-  businessCardAttachmentName: 'Simply-Biz-Business-Card.pdf',
+  sourceLogoPngRelPath: path.join('assets', 'aistudio', 'Simply-Biz-Logo-png_ca8d7e32.png'),
+  companyProfilePdfRelPath: path.join('assets', 'aistudio', 'Simply-Biz_Company_Profile_5083de67.pdf'),
+  companyProfileAttachmentName: 'Simply-Biz-Company-Profile.pdf',
 } as const;
 
 export function escapeHtml(str: unknown): string {
@@ -146,7 +147,7 @@ export function buildWelcomeProposalHtml(
             <td style="padding:32px 30px 28px 30px;">
               <h1 style="margin:0 0 14px 0;font-size:21px;line-height:1.3;color:${SIMPLY_BIZ_EMAIL_BRAND.navy};font-weight:800;">Dear ${safeName},</h1>
               <p style="margin:0 0 22px 0;font-size:14px;line-height:1.7;color:#334155;">
-                Thank you for choosing <strong style="color:${SIMPLY_BIZ_EMAIL_BRAND.navy};">Simply Biz</strong>. We help entrepreneurs, investors, and businesses set up in Dubai and across the UAE—guiding you from choosing a business structure through to your licence, visa, and corporate bank account application. Our official <strong style="color:${SIMPLY_BIZ_EMAIL_BRAND.navy};">Simply Biz Business Card</strong> is attached to this email.
+                Thank you for choosing <strong style="color:${SIMPLY_BIZ_EMAIL_BRAND.navy};">Simply Biz</strong>. We help entrepreneurs, investors, and businesses set up in Dubai and across the UAE guiding you from choosing a business structure through to your licence, visa, and corporate bank account application. Our official <strong style="color:${SIMPLY_BIZ_EMAIL_BRAND.navy};">Simply Biz Company Profile</strong> is attached to this email.
               </p>
 
               <!-- 3-Column Summary Strip -->
@@ -187,10 +188,6 @@ export function buildWelcomeProposalHtml(
                   </td>
                 </tr>
               </table>
-
-              <p style="margin:0 0 22px 0;font-size:14px;line-height:1.65;color:#334155;">
-                A senior corporate advisor will contact you within <strong>15 business minutes</strong> (Mon–Sat, 09:00–19:00 GST) to confirm your activity code, exact authority fees, and timeline.
-              </p>
 
               <!-- Action CTAs -->
               <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:22px;">
@@ -308,13 +305,13 @@ export function buildProposalEml(lead: LeadEmailData, appBaseUrl: string): strin
     ``,
     `Dear ${lead.fullName || 'Valued Client'},`,
     ``,
-    `Thank you for choosing Simply Biz (${SIMPLY_BIZ_EMAIL_BRAND.websiteDisplay}).`,
+    `Thank you for choosing Simply Biz. We help entrepreneurs, investors, and businesses set up in Dubai and across the UAE guiding you from choosing a business structure through to your licence, visa, and corporate bank account application. Our official Simply Biz Company Profile is attached to this email.`,
+    ``,
     `Reference ID: ${lead.trackingCode || 'SBZ'}`,
     `Jurisdiction: ${lead.jurisdiction || 'Free Zone'}`,
     `Package: ${lead.packageName || 'UAE Business Setup'}`,
     `Estimated Total: ${formatAed(lead.estimatedTotalAed)}`,
     ``,
-    `Our official Simply Biz Business Card PDF is attached to this email.`,
     `WhatsApp: https://wa.me/${SIMPLY_BIZ_EMAIL_BRAND.whatsappDigits}`,
     `Website: ${SIMPLY_BIZ_EMAIL_BRAND.websiteUrl}`,
     `Email: ${SIMPLY_BIZ_EMAIL_BRAND.email}`,
@@ -327,15 +324,15 @@ export function buildProposalEml(lead: LeadEmailData, appBaseUrl: string): strin
     `--${altBoundary}--`,
   ];
 
-  const pdfPath = path.resolve(process.cwd(), 'public', SIMPLY_BIZ_EMAIL_BRAND.businessCardPdfRelPath);
+  const pdfPath = path.resolve(process.cwd(), 'public', SIMPLY_BIZ_EMAIL_BRAND.companyProfilePdfRelPath);
   if (fs.existsSync(pdfPath)) {
     const base64Pdf = fs.readFileSync(pdfPath).toString('base64').replace(/(.{76})/g, '$1\r\n');
     parts.push(
       ``,
       `--${mixedBoundary}`,
-      `Content-Type: application/pdf; name="${SIMPLY_BIZ_EMAIL_BRAND.businessCardAttachmentName}"`,
+      `Content-Type: application/pdf; name="${SIMPLY_BIZ_EMAIL_BRAND.companyProfileAttachmentName}"`,
       `Content-Transfer-Encoding: base64`,
-      `Content-Disposition: attachment; filename="${SIMPLY_BIZ_EMAIL_BRAND.businessCardAttachmentName}"`,
+      `Content-Disposition: attachment; filename="${SIMPLY_BIZ_EMAIL_BRAND.companyProfileAttachmentName}"`,
       ``,
       base64Pdf
     );

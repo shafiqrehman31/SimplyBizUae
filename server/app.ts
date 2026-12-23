@@ -226,30 +226,22 @@ export function createApiApp(): Express {
   app.get('/booklet.pdf', serveProfilePdf);
   app.get('/api/booklet.pdf', serveProfilePdf);
 
-  // Email logo endpoint (trimmed white+orange Simply Biz logo matching 360x207 natural ratio)
+  // Email logo endpoint (white+orange Simply Biz logo matching 360x207 natural ratio)
   app.get('/api/email/simply-biz-logo.png', (_req, res) => {
-    const newLogoPath = path.resolve(PUBLIC_DIR, 'simply-biz-com-logo-dark.png');
-    if (fs.existsSync(newLogoPath)) {
-      const buf = fs.readFileSync(newLogoPath);
+    const darkLogoPath = path.resolve(PUBLIC_DIR, 'simply-biz-com-logo-dark.png');
+    if (fs.existsSync(darkLogoPath)) {
+      const buf = fs.readFileSync(darkLogoPath);
       res.setHeader('Content-Type', 'image/png');
       res.setHeader('Cache-Control', 'public, max-age=86400');
       res.send(buf);
       return;
     }
-    const pngPath = path.resolve(PUBLIC_DIR, 'simply-biz-logo-white.png');
-    if (fs.existsSync(pngPath)) {
-      const buf = fs.readFileSync(pngPath);
+    const sourceLogoPath = path.resolve(PUBLIC_DIR, 'assets', 'aistudio', 'Simply-Biz-Logo-png_ca8d7e32.png');
+    if (fs.existsSync(sourceLogoPath)) {
+      const buf = fs.readFileSync(sourceLogoPath);
       res.setHeader('Content-Type', 'image/png');
       res.setHeader('Cache-Control', 'public, max-age=86400');
       res.send(buf);
-      return;
-    }
-    const svgPath = path.resolve(PUBLIC_DIR, 'simply-biz-logo-white.svg');
-    if (fs.existsSync(svgPath)) {
-      const svg = fs.readFileSync(svgPath);
-      res.setHeader('Content-Type', 'image/svg+xml');
-      res.setHeader('Cache-Control', 'public, max-age=86400');
-      res.send(svg);
       return;
     }
     res.status(404).end();
@@ -325,9 +317,15 @@ export function createApiApp(): Express {
       return;
     }
     const baseUrl = resolveAppBaseUrl(req);
-    const logoPath = path.resolve(PUBLIC_DIR, 'simply-biz-com-logo-dark.png');
-    const previewLogoSrc = fs.existsSync(logoPath)
-      ? `data:image/png;base64,${fs.readFileSync(logoPath).toString('base64')}`
+    const darkLogoPath = path.resolve(PUBLIC_DIR, 'simply-biz-com-logo-dark.png');
+    const sourceLogoPath = path.resolve(PUBLIC_DIR, 'assets', 'aistudio', 'Simply-Biz-Logo-png_ca8d7e32.png');
+    const chosenLogoPath = fs.existsSync(darkLogoPath)
+      ? darkLogoPath
+      : fs.existsSync(sourceLogoPath)
+        ? sourceLogoPath
+        : '';
+    const previewLogoSrc = chosenLogoPath
+      ? `data:image/png;base64,${fs.readFileSync(chosenLogoPath).toString('base64')}`
       : `${baseUrl}/api/email/simply-biz-logo.png`;
     if (body.previewOnly) {
       res.json({
