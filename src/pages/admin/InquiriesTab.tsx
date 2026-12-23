@@ -66,6 +66,7 @@ export function InquiriesTab({ inquiries }: { inquiries: ContactInquiry[] }) {
           packageName: inq.serviceInterest,
           estimatedTotalAed: inq.estimatedTotalAed || 5999,
           includePreview: true,
+          previewOnly: true,
           isManualProposal: true,
         }),
       });

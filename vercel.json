@@ -1,0 +1,22 @@
+{
+  "functions": {
+    "api/index.ts": {
+      "maxDuration": 30,
+      "includeFiles": "public/{company-profile.pdf,simply-biz-logo-white.png,simply-biz-logo-white.svg}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/booklet.pdf",
+      "destination": "/company-profile.pdf"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
