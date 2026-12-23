@@ -151,7 +151,7 @@ async function sendViaActiveTransport(mail: MailPayload): Promise<{ ok: boolean;
           filename: SIMPLY_BIZ_EMAIL_BRAND.logoPngFile,
           content: mail.inlineLogo,
           contentType: 'image/png',
-          cid: 'simplybiz-logo',
+          cid: 'simply-biz-official-logo',
         });
       }
       if (mail.attachments?.length) {
@@ -276,7 +276,7 @@ export async function dispatchLeadEmails(
     `${SIMPLY_BIZ_EMAIL_BRAND.name} <${smtpUser || SIMPLY_BIZ_EMAIL_BRAND.email}>`;
   const replyToAddress = smtpUser || SIMPLY_BIZ_EMAIL_BRAND.email;
   const inlineLogo = loadLogoBuffer();
-  const logoFallbackUrl = `${appBaseUrl.replace(/\/$/, '')}/api/email/simply-biz-logo.png`;
+  const logoFallbackUrl = `${appBaseUrl.replace(/\/$/, '')}/api/email/simply-biz-official-logo.png`;
 
   const results: {
     welcome: { ok: boolean; skipped?: boolean; transport?: string; error?: string; pdfAttached?: boolean };
@@ -307,7 +307,7 @@ export async function dispatchLeadEmails(
       subject: `Inquiry Confirmed — Ref ${lead.trackingCode || 'SBZ'} | ${SIMPLY_BIZ_EMAIL_BRAND.name}`,
       html: buildWelcomeProposalHtml(lead, appBaseUrl, { logoSrc: logoFallbackUrl }),
       smtpHtml: inlineLogo
-        ? buildWelcomeProposalHtml(lead, appBaseUrl, { logoSrc: 'cid:simplybiz-logo' })
+        ? buildWelcomeProposalHtml(lead, appBaseUrl, { logoSrc: 'cid:simply-biz-official-logo' })
         : undefined,
       replyTo: replyToAddress,
       attachments: welcomeAttachments,
@@ -328,7 +328,7 @@ export async function dispatchLeadEmails(
       subject: `New Lead Registered: ${lead.fullName} (${lead.trackingCode || lead.source || 'Web'}) | ${SIMPLY_BIZ_EMAIL_BRAND.name}`,
       html: buildAdminLeadAlertHtml(lead, appBaseUrl, { logoSrc: logoFallbackUrl }),
       smtpHtml: inlineLogo
-        ? buildAdminLeadAlertHtml(lead, appBaseUrl, { logoSrc: 'cid:simplybiz-logo' })
+        ? buildAdminLeadAlertHtml(lead, appBaseUrl, { logoSrc: 'cid:simply-biz-official-logo' })
         : undefined,
       replyTo: lead.email || undefined,
       inlineLogo,

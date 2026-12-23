@@ -226,13 +226,13 @@ export function createApiApp(): Express {
   app.get('/booklet.pdf', serveProfilePdf);
   app.get('/api/booklet.pdf', serveProfilePdf);
 
-  // Email logo endpoint (white+orange Simply Biz logo matching 360x207 natural ratio)
-  app.get('/api/email/simply-biz-logo.png', (_req, res) => {
-    const darkLogoPath = path.resolve(PUBLIC_DIR, 'simply-biz-com-logo-dark.png');
-    if (fs.existsSync(darkLogoPath)) {
-      const buf = fs.readFileSync(darkLogoPath);
+  // Email logo endpoints (exact full-color Simply Biz logo, trimmed to 348x200)
+  const serveOfficialEmailLogo = (_req: Request, res: Response) => {
+    const colorLogoPath = path.resolve(PUBLIC_DIR, 'simply-biz-com-logo-color.png');
+    if (fs.existsSync(colorLogoPath)) {
+      const buf = fs.readFileSync(colorLogoPath);
       res.setHeader('Content-Type', 'image/png');
-      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('Cache-Control', 'public, max-age=300');
       res.send(buf);
       return;
     }
@@ -240,12 +240,14 @@ export function createApiApp(): Express {
     if (fs.existsSync(sourceLogoPath)) {
       const buf = fs.readFileSync(sourceLogoPath);
       res.setHeader('Content-Type', 'image/png');
-      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('Cache-Control', 'public, max-age=300');
       res.send(buf);
       return;
     }
     res.status(404).end();
-  });
+  };
+  app.get('/api/email/simply-biz-official-logo.png', serveOfficialEmailLogo);
+  app.get('/api/email/simply-biz-logo.png', serveOfficialEmailLogo);
 
   // AI Setup Advisor endpoints
   app.post('/api/google-bot', handleAdvisorChat);
@@ -317,16 +319,16 @@ export function createApiApp(): Express {
       return;
     }
     const baseUrl = resolveAppBaseUrl(req);
-    const darkLogoPath = path.resolve(PUBLIC_DIR, 'simply-biz-com-logo-dark.png');
+    const colorLogoPath = path.resolve(PUBLIC_DIR, 'simply-biz-com-logo-color.png');
     const sourceLogoPath = path.resolve(PUBLIC_DIR, 'assets', 'aistudio', 'Simply-Biz-Logo-png_ca8d7e32.png');
-    const chosenLogoPath = fs.existsSync(darkLogoPath)
-      ? darkLogoPath
+    const chosenLogoPath = fs.existsSync(colorLogoPath)
+      ? colorLogoPath
       : fs.existsSync(sourceLogoPath)
         ? sourceLogoPath
         : '';
     const previewLogoSrc = chosenLogoPath
       ? `data:image/png;base64,${fs.readFileSync(chosenLogoPath).toString('base64')}`
-      : `${baseUrl}/api/email/simply-biz-logo.png`;
+      : `${baseUrl}/api/email/simply-biz-official-logo.png`;
     if (body.previewOnly) {
       res.json({
         ok: true,

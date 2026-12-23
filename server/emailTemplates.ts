@@ -42,7 +42,7 @@ export const SIMPLY_BIZ_EMAIL_BRAND = {
   address: 'Regal Tower, 14th Floor, 1501, Al Mustaqbal Street, Business Bay, Dubai',
   navy: '#00106b',
   orange: '#f85508',
-  logoPngFile: 'simply-biz-com-logo-dark.png',
+  logoPngFile: 'simply-biz-com-logo-color.png',
   sourceLogoPngRelPath: path.join('assets', 'aistudio', 'Simply-Biz-Logo-png_ca8d7e32.png'),
   companyProfilePdfRelPath: path.join('assets', 'aistudio', 'Simply-Biz_Company_Profile_5083de67.pdf'),
   companyProfileAttachmentName: 'Simply-Biz-Company-Profile.pdf',
@@ -75,7 +75,7 @@ export function buildWelcomeProposalHtml(
   options: EmailRenderOptions = {}
 ): string {
   const logoSrc =
-    options.logoSrc || `${appBaseUrl.replace(/\/$/, '')}/api/email/simply-biz-logo.png`;
+    options.logoSrc || `${appBaseUrl.replace(/\/$/, '')}/api/email/simply-biz-official-logo.png`;
   const safeName = escapeHtml(lead.fullName || 'Valued Client');
   const safeCode = escapeHtml(lead.trackingCode || 'SBZ-PENDING');
   const safeEmail = escapeHtml(lead.email || '');
@@ -129,9 +129,15 @@ export function buildWelcomeProposalHtml(
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td align="left" valign="middle">
-                    <a href="${SIMPLY_BIZ_EMAIL_BRAND.websiteUrl}" style="text-decoration:none;">
-                      <img src="${escapeHtml(logoSrc)}" alt="Simply Biz" width="136" height="78" style="display:block;border:0;outline:none;text-decoration:none;width:136px;height:78px;color:#FFFFFF;font-size:20px;font-weight:800;" />
-                    </a>
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="background:#FFFFFF;border-radius:10px;">
+                      <tr>
+                        <td style="padding:10px 16px;">
+                          <a href="${SIMPLY_BIZ_EMAIL_BRAND.websiteUrl}" style="text-decoration:none;">
+                            <img src="${escapeHtml(logoSrc)}" alt="Simply Biz" width="126" height="72" style="display:block;border:0;outline:none;text-decoration:none;width:126px;height:72px;color:${SIMPLY_BIZ_EMAIL_BRAND.navy};font-size:18px;font-weight:800;" />
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
                   </td>
                   <td align="right" valign="middle" style="padding-left:16px;">
                     <span style="display:inline-block;background:${SIMPLY_BIZ_EMAIL_BRAND.orange};color:#FFFFFF;font-size:11px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;padding:8px 14px;border-radius:6px;white-space:nowrap;">INQUIRY CONFIRMED</span>
@@ -232,7 +238,7 @@ export function buildAdminLeadAlertHtml(
   options: EmailRenderOptions = {}
 ): string {
   const logoSrc =
-    options.logoSrc || `${appBaseUrl.replace(/\/$/, '')}/api/email/simply-biz-logo.png`;
+    options.logoSrc || `${appBaseUrl.replace(/\/$/, '')}/api/email/simply-biz-official-logo.png`;
   const formattedPhone = formatPhone(lead) || 'N/A';
 
   return `<!DOCTYPE html>
@@ -244,7 +250,13 @@ export function buildAdminLeadAlertHtml(
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
           <tr>
             <td align="left" valign="middle">
-              <img src="${escapeHtml(logoSrc)}" alt="Simply Biz" width="118" height="68" style="display:block;border:0;width:118px;height:68px;" />
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="background:#FFFFFF;border-radius:8px;">
+                <tr>
+                  <td style="padding:8px 14px;">
+                    <img src="${escapeHtml(logoSrc)}" alt="Simply Biz" width="112" height="64" style="display:block;border:0;width:112px;height:64px;color:${SIMPLY_BIZ_EMAIL_BRAND.navy};font-size:16px;font-weight:800;" />
+                  </td>
+                </tr>
+              </table>
             </td>
             <td align="right" valign="middle">
               <span style="display:inline-block;background:${SIMPLY_BIZ_EMAIL_BRAND.orange};color:#FFFFFF;font-size:10px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;padding:6px 12px;border-radius:5px;">NEW LEAD ALERT</span>
