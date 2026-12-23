@@ -23,5 +23,210 @@
   <body class="bg-[#FAFAFB] text-slate-900 antialiased selection:bg-[#F9602C]/20 selection:text-[#007D9E]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- Paste right before </body> on all 4 websites (auto-detects site & works on /contact + Cost Calculator) -->
+<script>
+(function () {
+  var CRM_URL = "https://leadscrm-one.vercel.app/api/webhooks/leads";
+  var CRM_SECRET = "YOUR_CRM_WEBHOOK_SECRET";
+
+  var q = new URLSearchParams(window.location.search);
+  ["gclid", "utm_source", "utm_medium", "utm_campaign"].forEach(function (k) {
+    if (q.get(k)) sessionStorage.setItem("crm_" + k, q.get(k));
+  });
+
+  function unwrapObj(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var nested = raw.formData || raw.data || raw.fields || raw.submission || raw.payload;
+    if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+      return Object.assign({}, nested, raw);
+    }
+    return raw;
+  }
+
+  function parseBodyAny(body) {
+    if (!body) return null;
+    try {
+      if (typeof body === "string") {
+        var trimmed = body.trim();
+        if (trimmed.charAt(0) === "{") return JSON.parse(trimmed);
+        if (trimmed.indexOf("=") !== -1) {
+          var usp = new URLSearchParams(trimmed);
+          var out = {};
+          usp.forEach(function (v, k) { if (v && !out[k]) out[k] = v; });
+          return out;
+        }
+      } else if (typeof FormData !== "undefined" && body instanceof FormData) {
+        var fdOut = {};
+        body.forEach(function (v, k) { if (typeof v === "string" && v.trim() && !fdOut[k]) fdOut[k] = v.trim(); });
+        return fdOut;
+      } else if (typeof URLSearchParams !== "undefined" && body instanceof URLSearchParams) {
+        var spOut = {};
+        body.forEach(function (v, k) { if (v && !spOut[k]) spOut[k] = v; });
+        return spOut;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  var recentKeys = {};
+  function sendToCRM(rawData) {
+    var data = unwrapObj(rawData);
+    if (!data) return;
+    var hasContact = data.contactName || data.name || data.fullName || data.full_name ||
+      data.firstName || data.first_name || data.clientName || data.senderName ||
+      data["your-name"] || data["Client Name"] || data.email || data["Client Email"] ||
+      data.clientEmail || data.senderEmail || data["your-email"] || data.replyTo || data.replyto ||
+      data.phone || data.phoneNumber || data.contactNumber || data["Phone / WhatsApp"] ||
+      data.whatsappNumber || data["your-phone"] || data.mobile || data.tel;
+    if (!hasContact) return;
+
+    var dedupeKey = String(
+      data.trackingCode || data.leadRef || data.inquiryId || data["Lead ID"] ||
+      ((data.email || data["Client Email"] || data["your-email"] || data.replyTo || data.replyto || "") + "|" +
+       (data.whatsappNumber || data.phone || data.phoneNumber || data["Phone / WhatsApp"] || data["your-phone"] || ""))
+    ).toLowerCase();
+    var now = Date.now();
+    if (dedupeKey && dedupeKey !== "|" && recentKeys[dedupeKey] && now - recentKeys[dedupeKey] < 8000) return;
+    if (dedupeKey && dedupeKey !== "|") recentKeys[dedupeKey] = now;
+
+    var payload = Object.assign({}, data, {
+      formLabel: data.formLabel || document.title || window.location.pathname,
+      landingUrl: data.landingUrl || window.location.href,
+      referrer: data.referrer || document.referrer || "Direct",
+      utm_source: data.utm_source || sessionStorage.getItem("crm_utm_source") || "",
+      utm_medium: data.utm_medium || sessionStorage.getItem("crm_utm_medium") || "",
+      utm_campaign: data.utm_campaign || sessionStorage.getItem("crm_utm_campaign") || "",
+      gclid: data.gclid || sessionStorage.getItem("crm_gclid") || ""
+    });
+    fetch(CRM_URL, {
+      method: "POST",
+      keepalive: true,
+      headers: {
+        "Content-Type": "application/json",
+        "X-CRM-Webhook-Secret": CRM_SECRET
+      },
+      body: JSON.stringify(payload)
+    }).catch(function () {});
+  }
+
+  function isFormSubmitEndpoint(url) {
+    if (!url || url.indexOf("/api/webhooks/leads") !== -1 || url.indexOf("/api/leads/key-event") !== -1) return false;
+    var u = url.toLowerCase();
+    return u.indexOf("/api/leads") !== -1 ||
+      u.indexOf("/api/contact") !== -1 ||
+      u.indexOf("/api/inquiry") !== -1 ||
+      u.indexOf("/api/enquiry") !== -1 ||
+      u.indexOf("/api/inquiries") !== -1 ||
+      u.indexOf("/api/pipedrive") !== -1 ||
+      u.indexOf("/api/send-") !== -1 ||
+      u.indexOf("/api/email") !== -1 ||
+      u.indexOf("/api/mail") !== -1 ||
+      u.indexOf("/api/form") !== -1 ||
+      u.indexOf("/api/submit") !== -1 ||
+      u.indexOf("/api/quote") !== -1 ||
+      u.indexOf("/api/proposal") !== -1 ||
+      u.indexOf("/api/calculator") !== -1 ||
+      u.indexOf("admin-ajax.php") !== -1 ||
+      u.indexOf("wp-json/") !== -1 ||
+      u.indexOf("api.web3forms.com/submit") !== -1 ||
+      u.indexOf("formsubmit.co/ajax") !== -1 ||
+      u.indexOf("formspree.io") !== -1;
+  }
+
+  function isIgnoredAnalyticsUrl(url) {
+    var u = (url || "").toLowerCase();
+    return !u || u.indexOf("/api/webhooks/leads") !== -1 || u.indexOf("/api/leads/key-event") !== -1 ||
+      u.indexOf("google-analytics") !== -1 || u.indexOf("googletagmanager") !== -1 ||
+      u.indexOf("facebook.com") !== -1 || u.indexOf("doubleclick") !== -1;
+  }
+
+  function hasLeadFields(rawObj) {
+    var d = unwrapObj(rawObj);
+    if (!d) return false;
+    return Boolean(
+      d.email || d["Client Email"] || d.clientEmail || d.senderEmail || d.workEmail || d["your-email"] || d.user_email || d.replyTo ||
+      d.phone || d.phoneNumber || d.contactNumber || d["Phone / WhatsApp"] || d.whatsappNumber || d.mobile || d.tel || d.phone_number ||
+      d.contactName || d.fullName || d.full_name || d.name || d.firstName || d["your-name"]
+    );
+  }
+
+  var origFetch = window.fetch;
+  window.fetch = function (input, init) {
+    try {
+      var url = typeof input === "string" ? input : (input && input.url) || "";
+      var method = ((init && init.method) || (input && input.method) || "GET").toUpperCase();
+      if (method === "POST" && !isIgnoredAnalyticsUrl(url) && init && init.body) {
+        var parsed = parseBodyAny(init.body);
+        if (parsed && (isFormSubmitEndpoint(url) || hasLeadFields(parsed))) {
+          sendToCRM(parsed);
+        }
+      }
+    } catch (e) {}
+    return origFetch.apply(this, arguments);
+  };
+
+  if (typeof XMLHttpRequest !== "undefined") {
+    var origOpen = XMLHttpRequest.prototype.open;
+    var origSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (method, url) {
+      this._crmMethod = String(method || "GET").toUpperCase();
+      this._crmUrl = String(url || "");
+      return origOpen.apply(this, arguments);
+    };
+    XMLHttpRequest.prototype.send = function (body) {
+      try {
+        if (this._crmMethod === "POST" && !isIgnoredAnalyticsUrl(this._crmUrl) && body) {
+          var parsedXhr = parseBodyAny(body);
+          if (parsedXhr && (isFormSubmitEndpoint(this._crmUrl) || hasLeadFields(parsedXhr))) {
+            sendToCRM(parsedXhr);
+          }
+        }
+      } catch (e) {}
+      return origSend.apply(this, arguments);
+    };
+  }
+
+  document.addEventListener("submit", function (e) {
+    var form = e.target;
+    if (!form || form.tagName !== "FORM") return;
+    var fd = new FormData(form);
+    var first = fd.get("firstName") || fd.get("first_name") || "";
+    var last = fd.get("lastName") || fd.get("last_name") || "";
+    var full = [first, last].join(" ").trim();
+    var contactName = fd.get("name") || fd.get("fullName") || fd.get("full_name") || fd.get("your-name") || fd.get("clientName") || full || "";
+    var companyName = fd.get("company") || fd.get("companyName") || fd.get("your-company") || "";
+    var email = fd.get("email") || fd.get("your-email") || fd.get("workEmail") || "";
+    var phone = fd.get("phone") || fd.get("phoneNumber") || fd.get("contactNumber") || fd.get("whatsappNumber") || fd.get("your-phone") || fd.get("mobile") || fd.get("tel") || "";
+    var serviceType = fd.get("serviceType") || fd.get("service") || fd.get("subject") || fd.get("your-subject") || "";
+    var jurisdiction = fd.get("jurisdiction") || fd.get("emirate") || "";
+    var notes = fd.get("message") || fd.get("your-message") || fd.get("notes") || fd.get("enquiry") || "";
+
+    if (!contactName || !email || !phone) {
+      var fields = form.querySelectorAll("input, textarea, select");
+      fields.forEach(function (el) {
+        var val = (el.value || "").trim();
+        if (!val || el.type === "hidden" || el.type === "submit") return;
+        var hint = ((el.type || "") + " " + (el.name || "") + " " + (el.id || "") + " " + (el.placeholder || "")).toLowerCase();
+        if (!email && (el.type === "email" || hint.indexOf("email") !== -1)) email = val;
+        else if (!phone && (el.type === "tel" || hint.indexOf("phone") !== -1 || hint.indexOf("whatsapp") !== -1 || hint.indexOf("mobile") !== -1)) phone = val;
+        else if (!companyName && hint.indexOf("company") !== -1) companyName = val;
+        else if (!serviceType && (el.tagName === "SELECT" || hint.indexOf("service") !== -1 || hint.indexOf("subject") !== -1)) serviceType = val;
+        else if (!contactName && el.tagName === "INPUT" && (hint.indexOf("name") !== -1 || el.type === "text")) contactName = val;
+        else if (!notes && el.tagName === "TEXTAREA") notes = val;
+      });
+    }
+
+    sendToCRM({
+      contactName: contactName,
+      companyName: companyName,
+      email: email,
+      phone: phone,
+      serviceType: serviceType,
+      jurisdiction: jurisdiction,
+      notes: notes
+    });
+  }, true);
+})();
+</script>
   </body>
 </html>
